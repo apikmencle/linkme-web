@@ -1,5 +1,6 @@
-import { createHash, randomInt } from 'node:crypto'
+import { randomInt } from 'node:crypto'
 import { db } from '../../../lib/db'
+import { checkUrl, rateKey, verifyHuman } from '../../../lib/security'
 
 const CHARS = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const GUEST_LIMIT = 5
@@ -29,15 +30,21 @@ export async function POST(req: Request) {
   const host = req.headers.get('host') ?? ''
   if (target.host === host) return fail('Tidak bisa memendekkan link LinkMe', 400)
 
-  const salt = process.env.IP_HASH_SALT
-  if (!salt) return fail('Server belum dikonfigurasi', 500)
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local'
-  const key = 'create:' + createHash('sha256').update(salt + ip).digest('hex')
+  if (!(await verifyHuman(body?.token, req))) {
+    return fail('Verifikasi anti-bot gagal, coba lagi', 403)
+  }
 
   const supabase = db()
-  const limit = await supabase.rpc('hit_rate_limit', { p_key: key, p_limit: GUEST_LIMIT })
+  const limit = await supabase.rpc('hit_rate_limit', {
+    p_key: rateKey('create', req),
+    p_limit: GUEST_LIMIT,
+  })
   if (limit.error) return fail('Database bermasalah', 500)
   if (!limit.data) return fail('Batas harian tamu sudah habis', 429)
+
+  const verdict = await checkUrl(target.href)
+  if (verdict === 'danger') return fail('Link ini terdeteksi berbahaya', 422)
+  if (verdict === 'unknown') return fail('Pemeriksaan keamanan gagal, coba lagi nanti', 503)
 
   const expiresAt = new Date(Date.now() + GUEST_DAYS * 86400000).toISOString()
 

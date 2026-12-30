@@ -2,11 +2,13 @@
 
 import { FormEvent, useState } from 'react'
 import QRCode from 'qrcode'
+import { Turnstile } from '../lib/turnstile-widget'
 
 type Result = { code: string; shortUrl: string; expiresAt: string; qr: string }
 
 export default function Home() {
   const [url, setUrl] = useState('')
+  const [token, setToken] = useState('')
   const [result, setResult] = useState<Result | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -27,7 +29,7 @@ export default function Home() {
       const res = await fetch('/api/links', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ url: full }),
+        body: JSON.stringify({ url: full, token }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
@@ -36,6 +38,8 @@ export default function Home() {
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : 'Gagal, coba lagi')
     } finally {
+      setToken('')
+      window.turnstile?.reset()
       setLoading(false)
     }
   }
@@ -73,8 +77,9 @@ export default function Home() {
           placeholder="Tempel link di sini"
           className="w-full rounded-xl border border-gray-400/50 bg-transparent px-4 py-3 outline-none focus:border-blue-600"
         />
+        <Turnstile onToken={setToken} />
         <button
-          disabled={loading}
+          disabled={loading || !token}
           className="rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white disabled:opacity-60"
         >
           {loading ? 'Memproses...' : 'Pendekkan'}
@@ -85,7 +90,7 @@ export default function Home() {
 
       {result && (
         <section className="flex flex-col items-center gap-3 rounded-2xl border border-gray-400/40 p-5">
-          <a href={result.shortUrl} target="_blank" rel="noreferrer" className="break-all text-lg font-semibold text-blue-600">
+          <a href={result.shortUrl} target="_blank" rel="noreferrer" className="break-all text-center text-base font-semibold text-blue-600">
             {result.shortUrl}
           </a>
           <button onClick={copy} className="w-full rounded-xl border border-blue-600 px-4 py-2 font-medium">
@@ -103,6 +108,7 @@ export default function Home() {
       )}
 
       <p className="text-center text-xs opacity-60">Tamu: 5 link per hari, berlaku 30 hari.</p>
+      <a href="/report" className="text-center text-xs underline opacity-60">Lapor link berbahaya</a>
     </main>
   )
 }
