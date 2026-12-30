@@ -1,69 +1,108 @@
-import Image from "next/image";
+'use client'
+
+import { FormEvent, useState } from 'react'
+import QRCode from 'qrcode'
+
+type Result = { code: string; shortUrl: string; expiresAt: string; qr: string }
 
 export default function Home() {
+  const [url, setUrl] = useState('')
+  const [result, setResult] = useState<Result | null>(null)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [copied, setCopied] = useState(false)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+    setResult(null)
+    setCopied(false)
+    setLoading(true)
+
+    // Tambahkan https:// kalau pengguna tidak mengetiknya
+    const value = url.trim()
+    const full = /^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`
+
+    try {
+      const res = await fetch('/api/links', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ url: full }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error)
+      const qr = await QRCode.toDataURL(data.shortUrl, { width: 512, margin: 2 })
+      setResult({ ...data, qr })
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'Gagal, coba lagi')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function copy() {
+    if (!result) return
+    try {
+      await navigator.clipboard.writeText(result.shortUrl)
+      setCopied(true)
+    } catch {
+      setError('Tidak bisa menyalin otomatis, tekan lama pada link')
+    }
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-6 px-5 py-10">
+      <header className="text-center">
+        <h1 className="text-4xl font-bold tracking-tight">
+          Link<span className="text-blue-600">Me</span>
+        </h1>
+        <p className="mt-2 text-sm opacity-70">Pendekkan link panjang dalam satu langkah.</p>
+      </header>
+
+      <form onSubmit={submit} className="flex flex-col gap-3">
+        <label htmlFor="url" className="sr-only">Link panjang</label>
+        <input
+          id="url"
+          type="text"
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          required
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          placeholder="Tempel link di sini"
+          className="w-full rounded-xl border border-gray-400/50 bg-transparent px-4 py-3 outline-none focus:border-blue-600"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+        <button
+          disabled={loading}
+          className="rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white disabled:opacity-60"
+        >
+          {loading ? 'Memproses...' : 'Pendekkan'}
+        </button>
+      </form>
+
+      {error && <p role="alert" className="text-center text-sm text-red-500">{error}</p>}
+
+      {result && (
+        <section className="flex flex-col items-center gap-3 rounded-2xl border border-gray-400/40 p-5">
+          <a href={result.shortUrl} target="_blank" rel="noreferrer" className="break-all text-lg font-semibold text-blue-600">
+            {result.shortUrl}
+          </a>
+          <button onClick={copy} className="w-full rounded-xl border border-blue-600 px-4 py-2 font-medium">
+            {copied ? 'Tersalin' : 'Salin link'}
+          </button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={result.qr} alt="QR code link pendek" width={192} height={192} className="rounded-lg" />
+          <a href={result.qr} download={`linkme-${result.code}.png`} className="text-sm underline">
+            Unduh QR code
+          </a>
+          <p className="text-xs opacity-60">
+            Berlaku sampai {new Date(result.expiresAt).toLocaleDateString('id-ID', { dateStyle: 'long' })}
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+        </section>
+      )}
+
+      <p className="text-center text-xs opacity-60">Tamu: 5 link per hari, berlaku 30 hari.</p>
+    </main>
+  )
 }
