@@ -108,6 +108,7 @@ export default function Home() {
       )}
 
       <p className="text-center text-xs opacity-60">Tamu: 5 link per hari, berlaku 30 hari.</p>
+      <a href="/dashboard" className="text-center text-sm font-medium text-blue-600">Masuk / Dashboard</a>
       <a href="/report" className="text-center text-xs underline opacity-60">Lapor link berbahaya</a>
     </main>
   )

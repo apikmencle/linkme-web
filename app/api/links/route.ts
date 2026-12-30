@@ -1,10 +1,11 @@
 import { randomInt } from 'node:crypto'
 import { db } from '../../../lib/db'
 import { checkUrl, rateKey, verifyHuman } from '../../../lib/security'
+import { currentUser } from '../../../lib/server-user'
+import { parseTarget } from '../../../lib/target'
 
 const CHARS = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-const GUEST_LIMIT = 5
-const GUEST_DAYS = 30
+const RESERVED = ['api', 'report', 'dashboard', 'login', 'admin', 'privacy', 'terms', 'auth']
 
 const fail = (error: string, status: number) => Response.json({ error }, { status })
 
@@ -13,46 +14,46 @@ const makeCode = () =>
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null)
-  const raw = typeof body?.url === 'string' ? body.url.trim() : ''
-
-  let target: URL
-  try {
-    target = new URL(raw)
-  } catch {
-    return fail('URL tidak valid', 400)
-  }
-  if (!['http:', 'https:'].includes(target.protocol)) {
-    return fail('Hanya link http atau https', 400)
-  }
-  if (target.username || target.password || target.href.length > 2048) {
-    return fail('URL tidak diizinkan', 400)
-  }
   const host = req.headers.get('host') ?? ''
-  if (target.host === host) return fail('Tidak bisa memendekkan link LinkMe', 400)
+  const target = parseTarget(body?.url, host)
+  if (!target.href) return fail(target.error!, 400)
 
-  if (!(await verifyHuman(body?.token, req))) {
+  const user = await currentUser(req)
+  if (!user && req.headers.has('authorization')) return fail('Sesi berakhir, masuk lagi', 401)
+
+  // Alias dan masa berlaku hanya untuk pengguna login
+  const alias = user && typeof body?.alias === 'string' ? body.alias.trim().toLowerCase() : ''
+  if (alias && (!/^[a-z0-9-]{3,30}$/.test(alias) || RESERVED.includes(alias))) {
+    return fail('Alias tidak valid: 3-30 huruf, angka, atau tanda hubung', 400)
+  }
+  const days = !user ? 30 : [0, 7, 30, 365].includes(body?.days) ? body.days : 30
+
+  if (!user && !(await verifyHuman(body?.token, req))) {
     return fail('Verifikasi anti-bot gagal, coba lagi', 403)
   }
 
   const supabase = db()
   const limit = await supabase.rpc('hit_rate_limit', {
-    p_key: rateKey('create', req),
-    p_limit: GUEST_LIMIT,
+    p_key: user ? 'user:' + user.id : rateKey('create', req),
+    p_limit: user ? 50 : 5,
   })
   if (limit.error) return fail('Database bermasalah', 500)
-  if (!limit.data) return fail('Batas harian tamu sudah habis', 429)
+  if (!limit.data) return fail('Batas harian sudah habis', 429)
 
   const verdict = await checkUrl(target.href)
   if (verdict === 'danger') return fail('Link ini terdeteksi berbahaya', 422)
   if (verdict === 'unknown') return fail('Pemeriksaan keamanan gagal, coba lagi nanti', 503)
 
-  const expiresAt = new Date(Date.now() + GUEST_DAYS * 86400000).toISOString()
+  const expiresAt = days ? new Date(Date.now() + days * 86400000).toISOString() : null
 
   for (let i = 0; i < 3; i++) {
-    const code = makeCode()
-    const { error } = await supabase
-      .from('links')
-      .insert({ code, target_url: target.href, expires_at: expiresAt })
+    const code = alias || makeCode()
+    const { error } = await supabase.from('links').insert({
+      code,
+      target_url: target.href,
+      expires_at: expiresAt,
+      owner_id: user?.id ?? null,
+    })
     if (!error) {
       const proto = req.headers.get('x-forwarded-proto') ?? 'http'
       return Response.json(
@@ -60,7 +61,8 @@ export async function POST(req: Request) {
         { status: 201 },
       )
     }
-    if (error.code !== '23505') break // 23505 = kode kembar, coba lagi
+    if (error.code !== '23505') break
+    if (alias) return fail('Alias sudah dipakai', 409)
   }
   return fail('Gagal membuat link', 500)
 }

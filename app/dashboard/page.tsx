@@ -1,0 +1,175 @@
+'use client'
+
+import { FormEvent, useCallback, useEffect, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import QRCode from 'qrcode'
+import { authClient } from '../../lib/auth-client'
+
+type Link = {
+  id: string
+  code: string
+  target_url: string
+  status: 'active' | 'disabled' | 'blocked'
+  expires_at: string | null
+  clicks: { count: number }[]
+}
+
+const field =
+  'w-full rounded-xl border border-gray-400/50 bg-transparent px-4 py-3 outline-none focus:border-blue-600'
+const small = 'rounded-lg border border-gray-400/50 px-3 py-1.5 text-sm'
+const primary = 'rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white disabled:opacity-60'
+const withProtocol = (v: string) =>
+  /^[a-z][a-z0-9+.-]*:\/\//i.test(v.trim()) ? v.trim() : `https://${v.trim()}`
+
+export default function Dashboard() {
+  const [session, setSession] = useState<Session | null | undefined>(undefined)
+  const [links, setLinks] = useState<Link[]>([])
+  const [url, setUrl] = useState('')
+  const [alias, setAlias] = useState('')
+  const [days, setDays] = useState(30)
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(false)
+  const token = session?.access_token
+
+  useEffect(() => {
+    const { data } = authClient().auth.onAuthStateChange((_event, s) => setSession(s))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  const api = useCallback(
+    async (path: string, method = 'GET', body?: unknown) => {
+      const res = await fetch(path, {
+        method,
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined,
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error)
+      return data
+    },
+    [token],
+  )
+
+  const load = useCallback(
+    () =>
+      api('/api/my-links')
+        .then((d) => setLinks(d.links))
+        .catch((e) => setMessage(e.message)),
+    [api],
+  )
+
+  useEffect(() => {
+    if (token) load()
+  }, [token, load])
+
+  async function run(action: () => Promise<unknown>, done: string) {
+    setMessage('')
+    setLoading(true)
+    try {
+      await action()
+      setMessage(done)
+      await load()
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'Gagal, coba lagi')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  function create(e: FormEvent) {
+    e.preventDefault()
+    run(async () => {
+      await api('/api/links', 'POST', { url: withProtocol(url), alias, days })
+      setUrl('')
+      setAlias('')
+    }, 'Link dibuat')
+  }
+
+  const shortUrl = (code: string) => `${window.location.origin}/${code}`
+
+  async function downloadQr(code: string) {
+    const a = document.createElement('a')
+    a.href = await QRCode.toDataURL(shortUrl(code), { width: 512, margin: 2 })
+    a.download = `linkme-${code}.png`
+    a.click()
+  }
+
+  const signIn = () =>
+    authClient().auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}/dashboard` },
+    })
+
+  if (session === undefined) return <main className="p-10 text-center">Memuat...</main>
+
+  if (!session) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 px-5 text-center">
+        <h1 className="text-2xl font-bold">Masuk ke LinkMe</h1>
+        <button onClick={signIn} className={primary}>Masuk dengan Google</button>
+        <a href="/" className="text-sm underline">Kembali ke beranda</a>
+      </main>
+    )
+  }
+
+  return (
+    <main className="mx-auto flex w-full max-w-md flex-col gap-5 px-5 py-8">
+      <header className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold">Dashboard</h1>
+          <p className="truncate text-xs opacity-60">{session.user.email}</p>
+        </div>
+        <button onClick={() => { setLinks([]); authClient().auth.signOut() }} className={small}>Keluar</button>
+      </header>
+
+      <form onSubmit={create} className="flex flex-col gap-3">
+        <input required aria-label="Link panjang" inputMode="url" autoCapitalize="none" value={url}
+          onChange={(e) => setUrl(e.target.value)} placeholder="Tempel link di sini" className={field} />
+        <input aria-label="Alias" autoCapitalize="none" maxLength={30} value={alias}
+          onChange={(e) => setAlias(e.target.value)} placeholder="Alias (opsional), mis. promo-saya" className={field} />
+        <select aria-label="Masa berlaku" value={days} onChange={(e) => setDays(Number(e.target.value))} className={field}>
+          <option value={7}>Berlaku 7 hari</option>
+          <option value={30}>Berlaku 30 hari</option>
+          <option value={365}>Berlaku 1 tahun</option>
+          <option value={0}>Tanpa batas waktu</option>
+        </select>
+        <button disabled={loading} className={primary}>{loading ? 'Memproses...' : 'Buat link'}</button>
+      </form>
+
+      {message && <p role="status" className="text-center text-sm">{message}</p>}
+
+      {links.length === 0 && <p className="text-center text-sm opacity-60">Belum ada link.</p>}
+
+      {links.map((l) => (
+        <article key={l.id} className="flex flex-col gap-2 rounded-2xl border border-gray-400/40 p-4">
+          <a href={shortUrl(l.code)} target="_blank" rel="noreferrer" className="break-all font-semibold text-blue-600">/{l.code}</a>
+          <p className="truncate text-xs opacity-60">{l.target_url}</p>
+          <p className="text-xs">
+            {l.clicks[0]?.count ?? 0} klik ·{' '}
+            {l.status === 'active' ? 'Aktif' : l.status === 'disabled' ? 'Nonaktif' : 'Diblokir'} ·{' '}
+            {l.expires_at ? `sampai ${new Date(l.expires_at).toLocaleDateString('id-ID')}` : 'tanpa batas'}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button className={small} onClick={() => navigator.clipboard.writeText(shortUrl(l.code)).then(() => setMessage('Tersalin'))}>Salin</button>
+            <button className={small} onClick={() => downloadQr(l.code)}>QR</button>
+            {l.status !== 'blocked' && (
+              <>
+                <button className={small} disabled={loading} onClick={() => {
+                  const next = window.prompt('Tujuan baru', l.target_url)
+                  if (next) run(() => api('/api/my-links', 'PATCH', { id: l.id, url: withProtocol(next) }), 'Tujuan diubah')
+                }}>Edit</button>
+                <button className={small} disabled={loading} onClick={() =>
+                  run(() => api('/api/my-links', 'PATCH', { id: l.id, active: l.status !== 'active' }), 'Status diubah')
+                }>{l.status === 'active' ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                <button className={`${small} text-red-500`} disabled={loading} onClick={() => {
+                  if (window.confirm(`Hapus /${l.code}? Data kliknya ikut terhapus.`))
+                    run(() => api(`/api/my-links?id=${l.id}`, 'DELETE'), 'Link dihapus')
+                }}>Hapus</button>
+              </>
+            )}
+          </div>
+        </article>
+      ))}
+    </main>
+  )
+}
