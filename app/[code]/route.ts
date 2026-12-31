@@ -7,7 +7,7 @@ type Context = { params: Promise<{ code: string }> }
 
 const page = (body: string, status: number) =>
   new Response(
-    `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PixyURL</title><body style="margin:0;background:#2457f5;color:#fff;font-family:sans-serif;text-align:center;padding:25vh 24px">${body}<p><a href="/" style="color:#c8f53c">Buat link di PixyURL</a></p>`,
+    `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PixyURL</title><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"><body style="margin:0;background:#2457f5;color:#fff;font-family:sans-serif;text-align:center;padding:25vh 24px">${body}<p><a href="/" style="color:#c8f53c">Buat link di PixyURL</a></p>`,
     { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } },
   )
 
@@ -16,7 +16,7 @@ const info = (message: string, status: number) => page(`<h1>${message}</h1>`, st
 // Pesan hanya teks tetap dari kode ini, bukan dari pengunjung
 const passwordForm = (status: number, message = '') =>
   page(
-    `<h1>Link ini dikunci</h1><p>${message}</p><form method="post" style="max-width:320px;margin:auto"><input name="password" type="password" required autocomplete="off" aria-label="Password" placeholder="Password" style="box-sizing:border-box;width:100%;padding:14px;border:0;border-radius:14px;font-size:16px"><button style="width:100%;margin-top:12px;padding:14px;border:0;border-radius:14px;background:#c8f53c;color:#0d1333;font-weight:bold;font-size:16px">Buka link</button></form>`,
+    `<h1><i class="fa-solid fa-lock" aria-hidden="true"></i> Link ini dikunci</h1><p>${message}</p><form method="post" style="max-width:320px;margin:auto"><input name="password" type="password" required autocomplete="off" aria-label="Password" placeholder="Password" style="box-sizing:border-box;width:100%;padding:14px;border:0;border-radius:14px;font-size:16px"><button style="width:100%;margin-top:12px;padding:14px;border:0;border-radius:14px;background:#c8f53c;color:#0d1333;font-weight:bold;font-size:16px">Buka link</button></form>`,
     status,
   )
 

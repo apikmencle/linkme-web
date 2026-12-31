@@ -1,5 +1,6 @@
 'use client'
 
+import { Icon } from '../../lib/icon'
 import { FormEvent, useState } from 'react'
 import { Turnstile } from '../../lib/turnstile-widget'
 
@@ -41,7 +42,7 @@ export default function Report() {
 
   return (
     <main className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col justify-center gap-4 px-5 py-10">
-      <h1 className="text-center text-2xl font-bold">Lapor link</h1>
+      <h1 className="text-center text-2xl font-bold"><Icon name="flag" className="mr-2" />Lapor link</h1>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <input
           required
@@ -68,11 +69,11 @@ export default function Report() {
           disabled={loading || !token}
           className="rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white disabled:opacity-60"
         >
-          {loading ? 'Mengirim...' : 'Kirim laporan'}
+          <Icon name="paper-plane" className="mr-2" />{loading ? 'Mengirim...' : 'Kirim laporan'}
         </button>
       </form>
       {message && <p role="status" className="text-center text-sm">{message}</p>}
-      <a href="/" className="text-center text-sm underline">Kembali ke beranda</a>
+      <a href="/" className="text-center text-sm underline"><Icon name="arrow-left" className="mr-2" />Kembali ke beranda</a>
     </main>
   )
 }

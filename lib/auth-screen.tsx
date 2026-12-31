@@ -1,5 +1,6 @@
 'use client'
 
+import { Icon } from './icon'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import Script from 'next/script'
@@ -64,6 +65,7 @@ export function AuthScreen({ mode }: { mode: 'login' | 'signup' }) {
   return (
     <main className="flex min-h-[75vh] items-center justify-center px-4 py-10">
       <div className="rise flex w-full max-w-sm flex-col gap-4 rounded-3xl bg-white p-6 text-center shadow-xl shadow-ink/10">
+        <Icon name={signup ? 'user-plus' : 'circle-user'} className="text-4xl text-blue-600" />
         <h1 className="text-3xl font-bold">{signup ? 'Buat akun' : 'Selamat datang'}</h1>
         <p className="text-sm opacity-70">
           {signup ? 'Gratis. Dapatkan alias, password link, dan statistik.' : 'Masuk untuk mengelola link Anda.'}

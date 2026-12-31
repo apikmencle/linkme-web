@@ -1,5 +1,6 @@
 'use client'
 
+import { Icon } from '../../lib/icon'
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { authClient } from '../../lib/auth-client'
@@ -103,15 +104,15 @@ export default function Admin() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-4 px-5 py-8">
-      <h1 className="text-2xl font-bold">Admin</h1>
+      <h1 className="text-2xl font-bold"><Icon name="user-shield" className="mr-2" />Admin</h1>
 
       <input aria-label="Kode link" autoCapitalize="none" value={code} onChange={(e) => setCode(e.target.value)}
         placeholder="Kode atau link pendek" className="rounded-xl border border-gray-400/50 px-4 py-3" />
       <div className="grid grid-cols-2 gap-2">
-        <button className={small} onClick={() => act('block', code)}>Blokir link</button>
-        <button className={small} onClick={() => act('unblock', code)}>Buka link</button>
-        <button className={`${small} text-red-500`} onClick={() => act('ban', code)}>Blokir pemilik</button>
-        <button className={small} onClick={() => act('unban', code)}>Pulihkan pemilik</button>
+        <button className={small} onClick={() => act('block', code)}><Icon name="ban" className="mr-1.5" />Blokir link</button>
+        <button className={small} onClick={() => act('unblock', code)}><Icon name="unlock" className="mr-1.5" />Buka link</button>
+        <button className={`${small} text-red-500`} onClick={() => act('ban', code)}><Icon name="user-slash" className="mr-1.5" />Blokir pemilik</button>
+        <button className={small} onClick={() => act('unban', code)}><Icon name="user-check" className="mr-1.5" />Pulihkan pemilik</button>
       </div>
 
       {message && <p role="status" className="text-sm">{message}</p>}

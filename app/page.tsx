@@ -1,5 +1,6 @@
 'use client'
 
+import { Icon } from '../lib/icon'
 import Link from 'next/link'
 import { FormEvent, useEffect, useState } from 'react'
 import QRCode from 'qrcode'
@@ -112,9 +113,9 @@ export default function Home() {
 
   const promo = 'Alias sendiri • QR code • Hitung klik • Dicek dengan Google Safe Browsing •'
   const features = [
-    ['Alias dan password', 'Masuk, lalu pakai nama sendiri, misalnya /promo-saya, dan kunci dengan password.', 'bg-[#7a3cf0] text-white'],
-    ['Pantau setiap klik', 'Lihat jumlah, sumber, negara, dan perangkat dari dashboard Anda.', 'bg-ink text-white'],
-    ['Diperiksa sebelum dibuat', 'Alamat tujuan dicek dengan Google Safe Browsing.', 'bg-[#ff6b57] text-ink'],
+    ['Alias dan password', 'Masuk, lalu pakai nama sendiri, misalnya /promo-saya, dan kunci dengan password.', 'bg-[#7a3cf0] text-white', 'lock'],
+    ['Pantau setiap klik', 'Lihat jumlah, sumber, negara, dan perangkat dari dashboard Anda.', 'bg-ink text-white', 'chart-column'],
+    ['Diperiksa sebelum dibuat', 'Alamat tujuan dicek dengan Google Safe Browsing.', 'bg-[#ff6b57] text-ink', 'shield-halved'],
   ]
 
   return (
@@ -134,21 +135,21 @@ export default function Home() {
           <section className="rise flex flex-col gap-3 rounded-3xl bg-white p-6 text-center shadow-xl shadow-ink/15">
             <h2 className="text-xl font-bold">Link gratis sudah habis</h2>
             <p className="text-sm opacity-70">Daftar atau masuk untuk terus memendekkan link.</p>
-            <Link href="/signup" className="rounded-2xl bg-lime px-4 py-3 font-bold text-ink">Daftar gratis</Link>
-            <Link href="/login" className="rounded-2xl bg-ink px-4 py-3 font-bold text-white">Masuk</Link>
+            <Link href="/signup" className="rounded-2xl bg-lime px-4 py-3 font-bold text-ink"><Icon name="user-plus" className="mr-2" />Daftar gratis</Link>
+            <Link href="/login" className="rounded-2xl bg-ink px-4 py-3 font-bold text-white"><Icon name="right-to-bracket" className="mr-2" />Masuk</Link>
           </section>
         ) : (
         <form onSubmit={submit} className="rise flex flex-col gap-3 rounded-3xl bg-white p-5 shadow-xl shadow-ink/15">
-          <label htmlFor="url" className="text-sm font-semibold">Tempel link Anda</label>
+          <label htmlFor="url" className="text-sm font-semibold"><Icon name="link" className="mr-2" />Tempel link Anda</label>
           <div className="flex gap-2">
           <input id="url" type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" required
             value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..."
             className="w-full min-w-0 rounded-2xl border-2 border-[#d5dcf5] px-4 py-3 outline-none focus:border-blue-600" />
-            <button type="button" onClick={paste} className="shrink-0 rounded-2xl border-2 border-[#d5dcf5] px-4 text-sm font-semibold">Tempel</button>
+            <button type="button" onClick={paste} className="shrink-0 rounded-2xl border-2 border-[#d5dcf5] px-4 text-sm font-semibold"><Icon name="paste" className="mr-2" />Tempel</button>
           </div>
           <Turnstile onToken={setToken} />
           <button disabled={loading || !token} className="rounded-2xl bg-ink px-4 py-4 text-lg font-bold text-white transition active:scale-95 disabled:opacity-60">
-            {loading ? 'Memproses...' : 'Pendekkan sekarang'}
+            <Icon name="scissors" className="mr-2" />{loading ? 'Memproses...' : 'Pendekkan sekarang'}
           </button>
           <p className="text-center text-xs opacity-70">
             {access
@@ -168,20 +169,20 @@ export default function Home() {
               {result.shortUrl.replace(/^https?:\/\//, '')}
             </a>
             <button onClick={copy} className="w-full rounded-2xl bg-lime px-4 py-3 font-semibold">
-              {copied ? 'Tersalin' : 'Salin link'}
+              <Icon name="copy" className="mr-2" />{copied ? 'Tersalin' : 'Salin link'}
             </button>
             <div className="grid w-full grid-cols-2 gap-2">
               <a href={`https://wa.me/?text=${encodeURIComponent(result.shortUrl)}`} target="_blank" rel="noreferrer"
-                className="rounded-2xl bg-ink px-4 py-3 text-center font-semibold text-white">WhatsApp</a>
-              <button onClick={share} className="rounded-2xl bg-blue-600 px-4 py-3 font-semibold text-white">Bagikan</button>
+                className="rounded-2xl bg-ink px-4 py-3 text-center font-semibold text-white"><Icon brand name="whatsapp" className="mr-2" />WhatsApp</a>
+              <button onClick={share} className="rounded-2xl bg-blue-600 px-4 py-3 font-semibold text-white"><Icon name="share-nodes" className="mr-2" />Bagikan</button>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={result.qr} alt="QR code link pendek" width={192} height={192} className="rounded-lg" />
-            <a href={result.qr} download={`pixyurl-${result.code}.png`} className="text-sm underline">Unduh QR code</a>
+            <a href={result.qr} download={`pixyurl-${result.code}.png`} className="text-sm underline"><Icon name="download" className="mr-2" />Unduh QR code</a>
             <p className="text-xs opacity-70">
               Berlaku sampai {new Date(result.expiresAt).toLocaleDateString('id-ID', { dateStyle: 'long' })}
             </p>
-            <button onClick={again} className="text-sm font-semibold text-blue-600 underline">Buat link lagi</button>
+            <button onClick={again} className="text-sm font-semibold text-blue-600 underline"><Icon name="rotate-right" className="mr-2" />Buat link lagi</button>
           </section>
         )}
       </div>
@@ -195,8 +196,9 @@ export default function Home() {
 
       <section className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-8">
         <h2 className="text-3xl font-bold leading-tight">Lebih dari sekadar pendek</h2>
-        {features.map(([title, text, color]) => (
+        {features.map(([title, text, color, icon]) => (
           <article key={title} className={`rounded-3xl p-6 ${color}`}>
+            <Icon name={icon} className="mb-3 text-3xl" />
             <h3 className="text-xl font-bold">{title}</h3>
             <p className="mt-2 text-sm leading-relaxed">{text}</p>
           </article>
@@ -226,9 +228,33 @@ export default function Home() {
               </tbody>
             </table>
           </div>
-          <Link href="/signup" className="rounded-2xl bg-ink px-4 py-4 text-center text-lg font-bold text-white">Daftar gratis</Link>
+          <Link href="/signup" className="rounded-2xl bg-ink px-4 py-4 text-center text-lg font-bold text-white"><Icon name="user-plus" className="mr-2" />Daftar gratis</Link>
         </section>
       )}
+
+      <section className="mx-auto flex max-w-md flex-col gap-3 px-5 pt-10">
+        <h2 className="text-3xl font-bold leading-tight">Cara kerja</h2>
+        {[['paste', 'Tempel link panjang Anda'], ['scissors', 'Tekan Pendekkan'], ['share-nodes', 'Salin atau bagikan']].map(([icon, text], n) => (
+          <p key={icon} className="flex items-center gap-4 rounded-2xl bg-white p-4 font-semibold shadow-lg shadow-ink/10">
+            <Icon name={icon} className="fa-fw text-2xl text-blue-600" />{n + 1}. {text}
+          </p>
+        ))}
+      </section>
+
+      <section className="mx-auto flex max-w-md flex-col gap-3 px-5 pt-10">
+        <h2 className="text-3xl font-bold leading-tight">Pertanyaan umum</h2>
+        {[
+          ['Apakah gratis?', 'Ya. Tamu mendapat 3 link, akun gratis 50 link per hari.'],
+          ['Berapa lama link aktif?', 'Link tamu 30 hari. Dengan akun, bisa 7 hari, 30 hari, 1 tahun, atau tanpa batas.'],
+          ['Link apa yang dilarang?', 'Phishing, penipuan, malware, spam, dan konten ilegal.'],
+          ['Bagaimana melaporkan link?', 'Buka menu Lapor link di bagian bawah halaman.'],
+        ].map(([q, a]) => (
+          <details key={q} className="rounded-2xl bg-white p-4 shadow-lg shadow-ink/10">
+            <summary className="cursor-pointer font-semibold"><Icon name="circle-question" className="mr-2 text-blue-600" />{q}</summary>
+            <p className="mt-2 text-sm leading-relaxed">{a}</p>
+          </details>
+        ))}
+      </section>
     </main>
   )
 }

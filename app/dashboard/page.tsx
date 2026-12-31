@@ -1,5 +1,6 @@
 'use client'
 
+import { Icon } from '../../lib/icon'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, useCallback, useEffect, useState } from 'react'
@@ -26,6 +27,7 @@ const MENU = [
   ['statistik', 'Statistik'],
   ['pengaturan', 'Pengaturan'],
 ] as const
+const MENU_ICON = { ringkasan: 'house', buat: 'plus', link: 'link', statistik: 'chart-column', pengaturan: 'gear' }
 const SOON = ['QR kustom', 'Domain sendiri', 'API']
 type View = (typeof MENU)[number][0]
 
@@ -165,7 +167,7 @@ export default function Dashboard() {
     <div className="min-h-screen md:flex">
       <div className="flex items-center justify-between bg-blue-600 px-4 py-3 text-white md:hidden">
         <Link href="/" aria-label="Beranda PixyURL"><Logo /></Link>
-        <button onClick={() => setMenu(true)} aria-label="Buka menu" className="h-11 w-11 rounded-xl text-2xl">☰</button>
+        <button onClick={() => setMenu(true)} aria-label="Buka menu" className="h-11 w-11 rounded-xl text-2xl"><Icon name="bars" /></button>
       </div>
 
       {menu && <div aria-hidden="true" onClick={() => setMenu(false)} className="fixed inset-0 z-10 bg-ink/60 md:hidden" />}
@@ -173,14 +175,14 @@ export default function Dashboard() {
       <aside className={`${menu ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-20 w-72 flex-col gap-1 overflow-y-auto bg-ink p-4 text-white md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0`}>
         <div className="mb-4 flex items-center justify-between">
           <Link href="/" aria-label="Beranda PixyURL"><Logo /></Link>
-          <button onClick={() => setMenu(false)} aria-label="Tutup menu" className="h-11 w-11 text-2xl md:hidden">×</button>
+          <button onClick={() => setMenu(false)} aria-label="Tutup menu" className="h-11 w-11 text-2xl md:hidden"><Icon name="xmark" /></button>
         </div>
         <nav className="flex flex-col gap-1">
           {MENU.map(([id, label]) => (
             <button key={id} onClick={() => go(id)} aria-current={view === id ? 'page' : undefined}
-              className={`${item} ${view === id ? 'bg-blue-600' : 'hover:bg-white/10'}`}>{label}</button>
+              className={`${item} ${view === id ? 'bg-blue-600' : 'hover:bg-white/10'}`}><Icon name={MENU_ICON[id]} className="fa-fw mr-3" />{label}</button>
           ))}
-          {admin && <Link href="/admin" className={`${item} text-lime hover:bg-white/10`}>Admin</Link>}
+          {admin && <Link href="/admin" className={`${item} text-lime hover:bg-white/10`}><Icon name="user-shield" className="mr-1.5" />Admin</Link>}
         </nav>
         <p className="mt-5 px-4 text-xs opacity-60">Segera hadir</p>
         {SOON.map((label) => (
@@ -188,7 +190,7 @@ export default function Dashboard() {
         ))}
         <div className="mt-auto border-t border-white/20 pt-3">
           <p className="truncate px-4 text-xs opacity-70">{session.user.email}</p>
-          <button onClick={() => { setLinks([]); authClient().auth.signOut() }} className={`${item} hover:bg-white/10`}>Keluar</button>
+          <button onClick={() => { setLinks([]); authClient().auth.signOut() }} className={`${item} hover:bg-white/10`}><Icon name="right-from-bracket" className="mr-1.5" />Keluar</button>
         </div>
       </aside>
 
@@ -210,7 +212,7 @@ export default function Dashboard() {
               </section>
             </div>
             <section className={card}><Stats token={session.access_token} version={links} /></section>
-            <button onClick={() => go('buat')} className={primary}>+ Buat link baru</button>
+            <button onClick={() => go('buat')} className={primary}><Icon name="plus" className="mr-2" />Buat link baru</button>
           </>
         )}
 
@@ -228,7 +230,7 @@ export default function Dashboard() {
               <option value={365}>Berlaku 1 tahun</option>
               <option value={0}>Tanpa batas waktu</option>
             </select>
-            <button disabled={loading} className={primary}>{loading ? 'Memproses...' : 'Buat link'}</button>
+            <button disabled={loading} className={primary}><Icon name="scissors" className="mr-1.5" />{loading ? 'Memproses...' : 'Buat link'}</button>
           </form>
         )}
 
@@ -249,29 +251,29 @@ export default function Dashboard() {
                     {locked ? ' · dikunci' : ''}
                   </p>
                   <div className="grid grid-cols-3 gap-2">
-                    <button className={small} onClick={() => navigator.clipboard.writeText(shortUrl(l.code)).then(() => setMessage('Tersalin'))}>Salin</button>
-                    <button className={small} onClick={() => downloadQr(l.code)}>QR</button>
-                    <button className={small} aria-expanded={open === l.id} onClick={() => setOpen(open === l.id ? '' : l.id)}>Detail</button>
+                    <button className={small} onClick={() => navigator.clipboard.writeText(shortUrl(l.code)).then(() => setMessage('Tersalin'))}><Icon name="copy" className="mr-1.5" />Salin</button>
+                    <button className={small} onClick={() => downloadQr(l.code)}><Icon name="qrcode" className="mr-1.5" />QR</button>
+                    <button className={small} aria-expanded={open === l.id} onClick={() => setOpen(open === l.id ? '' : l.id)}><Icon name="circle-info" className="mr-1.5" />Detail</button>
                     {l.status !== 'blocked' && (
                       <>
                         <button className={small} disabled={loading} onClick={() => {
                           const next = window.prompt('Tujuan baru', l.target_url)
                           if (next) run(() => api('/api/my-links', 'PATCH', { id: l.id, url: withProtocol(next) }), 'Tujuan diubah')
-                        }}>Edit</button>
+                        }}><Icon name="pen" className="mr-1.5" />Edit</button>
                         <button className={small} disabled={loading} onClick={() =>
                           run(() => api('/api/my-links', 'PATCH', { id: l.id, active: l.status !== 'active' }), 'Status diubah')
-                        }>{l.status === 'active' ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                        }><Icon name="power-off" className="mr-1.5" />{l.status === 'active' ? 'Nonaktifkan' : 'Aktifkan'}</button>
                         <button className={`${small} text-red-500`} disabled={loading} onClick={() => {
                           if (window.confirm(`Hapus /${l.code}? Data kliknya ikut terhapus.`))
                             run(() => api(`/api/my-links?id=${l.id}`, 'DELETE'), 'Link dihapus')
-                        }}>Hapus</button>
+                        }}><Icon name="trash" className="mr-1.5" />Hapus</button>
                       </>
                     )}
                   </div>
                   {expired && l.status !== 'blocked' && (
                     <button className={small} disabled={loading} onClick={() =>
                       run(() => api('/api/my-links', 'PATCH', { id: l.id, extend: true }), 'Diperpanjang 30 hari')
-                    }>Perpanjang 30 hari</button>
+                    }><Icon name="clock-rotate-left" className="mr-1.5" />Perpanjang 30 hari</button>
                   )}
                   {open === l.id && (
                     <div className="flex flex-col gap-3 border-t border-gray-400/30 pt-3">
@@ -281,11 +283,11 @@ export default function Dashboard() {
                           <button className={small} disabled={loading} onClick={() => {
                             const next = window.prompt('Password baru (minimal 6 karakter)')
                             if (next) run(() => api('/api/my-links', 'PATCH', { id: l.id, password: next }), 'Password disimpan')
-                          }}>{locked ? 'Ganti password' : 'Pasang password'}</button>
+                          }}><Icon name="lock" className="mr-1.5" />{locked ? 'Ganti password' : 'Pasang password'}</button>
                           {locked && (
                             <button className={small} disabled={loading} onClick={() =>
                               run(() => api('/api/my-links', 'PATCH', { id: l.id, password: '' }), 'Password dihapus')
-                            }>Hapus password</button>
+                            }><Icon name="lock-open" className="mr-1.5" />Hapus password</button>
                           )}
                         </div>
                       )}
