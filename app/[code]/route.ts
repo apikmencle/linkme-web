@@ -78,22 +78,14 @@ export async function POST(req: Request, { params }: Context) {
 
   // Maksimal 10 password salah per link per pengunjung per hari (reset 07.00 WIB)
   const key = rateKey('pw:' + code, req)
-  const attempts = await db()
-    .from('rate_limits')
-    .select('hits')
-    .eq('key', key)
-    .eq('day', new Date().toISOString().slice(0, 10))
-    .maybeSingle()
-  if (attempts.error) return info('Sedang ada gangguan, coba lagi', 500)
-  const tooMany = () => info('Terlalu banyak percobaan, coba lagi besok', 429)
-  if ((attempts.data?.hits ?? 0) >= 10) return tooMany()
+    const limit = await db().rpc('hit_rate_limit', { p_key: key, p_limit: 10 })
+  if (limit.error) return info('Sedang ada gangguan, coba lagi', 500)
+  if (!limit.data) return info('Terlalu banyak percobaan, coba lagi besok', 429)
 
   const form = await req.formData().catch(() => null)
   const password = String(form?.get('password') ?? '')
   if (password.length > 100 || !checkPassword(password, found.hash)) {
-    const limit = await db().rpc('hit_rate_limit', { p_key: key, p_limit: 10 })
-    if (limit.error) return info('Sedang ada gangguan, coba lagi', 500)
-    return limit.data ? passwordForm(401, 'Password salah') : tooMany()
+    return passwordForm(401, 'Password salah')
   }
   return go(req, found.link, 303)
 }
