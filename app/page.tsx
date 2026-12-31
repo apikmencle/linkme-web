@@ -78,10 +78,42 @@ export default function Home() {
     }
   }
 
-  const promo = 'Alias sendiri • QR code • Hitung klik • Aman dari link berbahaya •'
+  async function paste() {
+    setError('')
+    try {
+      setUrl((await navigator.clipboard.readText()).trim())
+    } catch {
+      setError('Tidak bisa menempel otomatis, tekan lama di kolom link')
+    }
+  }
+
+  async function share() {
+    if (!result) return
+    if (!navigator.share) return copy()
+    // Dibatalkan pengguna = bukan error
+    await navigator.share({ url: result.shortUrl }).catch(() => {})
+  }
+
+  function again() {
+    setResult(null)
+    setUrl('')
+    setError('')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const compare = [
+    ['Jumlah link', '3 total', '50 per hari'],
+    ['Masa berlaku', '30 hari', '7 hari sampai tanpa batas'],
+    ['Alias sendiri', '—', '✓'],
+    ['Password link', '—', '✓'],
+    ['Statistik klik', '—', '✓'],
+    ['QR code', '✓', '✓'],
+  ]
+
+  const promo = 'Alias sendiri • QR code • Hitung klik • Dicek dengan Google Safe Browsing •'
   const features = [
-    ['Alias yang mudah diingat', 'Masuk, lalu pakai nama sendiri, misalnya /promo-saya.', 'bg-[#7a3cf0] text-white'],
-    ['Pantau setiap klik', 'Lihat jumlah klik setiap link dari dashboard Anda.', 'bg-ink text-white'],
+    ['Alias dan password', 'Masuk, lalu pakai nama sendiri, misalnya /promo-saya, dan kunci dengan password.', 'bg-[#7a3cf0] text-white'],
+    ['Pantau setiap klik', 'Lihat jumlah, sumber, negara, dan perangkat dari dashboard Anda.', 'bg-ink text-white'],
     ['Diperiksa sebelum dibuat', 'Alamat tujuan dicek dengan Google Safe Browsing.', 'bg-[#ff6b57] text-ink'],
   ]
 
@@ -108,9 +140,12 @@ export default function Home() {
         ) : (
         <form onSubmit={submit} className="rise flex flex-col gap-3 rounded-3xl bg-white p-5 shadow-xl shadow-ink/15">
           <label htmlFor="url" className="text-sm font-semibold">Tempel link Anda</label>
+          <div className="flex gap-2">
           <input id="url" type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" required
             value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..."
-            className="w-full rounded-2xl border-2 border-[#d5dcf5] px-4 py-3 outline-none focus:border-blue-600" />
+            className="w-full min-w-0 rounded-2xl border-2 border-[#d5dcf5] px-4 py-3 outline-none focus:border-blue-600" />
+            <button type="button" onClick={paste} className="shrink-0 rounded-2xl border-2 border-[#d5dcf5] px-4 text-sm font-semibold">Tempel</button>
+          </div>
           <Turnstile onToken={setToken} />
           <button disabled={loading || !token} className="rounded-2xl bg-ink px-4 py-4 text-lg font-bold text-white transition active:scale-95 disabled:opacity-60">
             {loading ? 'Memproses...' : 'Pendekkan sekarang'}
@@ -135,12 +170,18 @@ export default function Home() {
             <button onClick={copy} className="w-full rounded-2xl bg-lime px-4 py-3 font-semibold">
               {copied ? 'Tersalin' : 'Salin link'}
             </button>
+            <div className="grid w-full grid-cols-2 gap-2">
+              <a href={`https://wa.me/?text=${encodeURIComponent(result.shortUrl)}`} target="_blank" rel="noreferrer"
+                className="rounded-2xl bg-ink px-4 py-3 text-center font-semibold text-white">WhatsApp</a>
+              <button onClick={share} className="rounded-2xl bg-blue-600 px-4 py-3 font-semibold text-white">Bagikan</button>
+            </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={result.qr} alt="QR code link pendek" width={192} height={192} className="rounded-lg" />
             <a href={result.qr} download={`pixyurl-${result.code}.png`} className="text-sm underline">Unduh QR code</a>
             <p className="text-xs opacity-70">
               Berlaku sampai {new Date(result.expiresAt).toLocaleDateString('id-ID', { dateStyle: 'long' })}
             </p>
+            <button onClick={again} className="text-sm font-semibold text-blue-600 underline">Buat link lagi</button>
           </section>
         )}
       </div>
@@ -161,6 +202,33 @@ export default function Home() {
           </article>
         ))}
       </section>
+
+      {access === null && (
+        <section className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-10">
+          <h2 className="text-3xl font-bold leading-tight">Tamu atau akun gratis?</h2>
+          <div className="rounded-3xl bg-white p-4 shadow-lg shadow-ink/10">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr>
+                  <th className="py-2"><span className="sr-only">Fitur</span></th>
+                  <th className="px-2 py-2">Tamu</th>
+                  <th className="px-2 py-2 text-blue-600">Akun gratis</th>
+                </tr>
+              </thead>
+              <tbody>
+                {compare.map(([name, guest, member]) => (
+                  <tr key={name} className="border-t border-[#d5dcf5]">
+                    <th scope="row" className="py-3 font-semibold">{name}</th>
+                    <td className="px-2 py-3">{guest}</td>
+                    <td className="px-2 py-3 font-semibold">{member}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Link href="/signup" className="rounded-2xl bg-ink px-4 py-4 text-center text-lg font-bold text-white">Daftar gratis</Link>
+        </section>
+      )}
     </main>
   )
 }
