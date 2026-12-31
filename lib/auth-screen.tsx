@@ -2,8 +2,20 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import Script from 'next/script'
+import { useEffect, useRef, useState } from 'react'
 import { authClient } from './auth-client'
+
+type GoogleId = {
+  initialize: (options: Record<string, unknown>) => void
+  renderButton: (el: HTMLElement, options: Record<string, unknown>) => void
+}
+
+declare global {
+  interface Window {
+    google?: { accounts: { id: GoogleId } }
+  }
+}
 
 export function AuthScreen({ mode }: { mode: 'login' | 'signup' }) {
   const router = useRouter()
@@ -17,13 +29,36 @@ export function AuthScreen({ mode }: { mode: 'login' | 'signup' }) {
     })
   }, [router])
 
-  async function google() {
-    setError('')
-    const { error } = await authClient().auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}/dashboard` },
+  const box = useRef<HTMLDivElement>(null)
+
+  // Tombol Google dirender di domain sendiri. Google menerima nonce yang di-hash,
+  // Supabase menerima nonce aslinya.
+  async function setupGoogle() {
+    const nonce = crypto.randomUUID()
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce))
+    const hashed = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+    const id = window.google?.accounts.id
+    if (!id || !box.current) return
+
+    id.initialize({
+      client_id: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
+      nonce: hashed,
+      callback: async ({ credential }: { credential: string }) => {
+        setError('')
+        const { error } = await authClient().auth.signInWithIdToken({ provider: 'google', token: credential, nonce })
+        if (error) setError('Gagal masuk dengan Google, coba lagi')
+        else router.replace('/dashboard')
+      },
     })
-    if (error) setError('Gagal membuka Google, coba lagi')
+    box.current.replaceChildren()
+    id.renderButton(box.current, {
+      theme: 'filled_black',
+      size: 'large',
+      shape: 'pill',
+      width: 280,
+      locale: 'id',
+      text: signup ? 'signup_with' : 'signin_with',
+    })
   }
 
   return (
@@ -42,10 +77,11 @@ export function AuthScreen({ mode }: { mode: 'login' | 'signup' }) {
             </span>
           </label>
         )}
-        <button onClick={google} disabled={signup && !agree} className="flex items-center justify-center gap-3 rounded-2xl bg-ink px-4 py-4 font-bold text-white disabled:opacity-50">
-          <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-sm text-ink">G</span>
-          {signup ? 'Daftar dengan Google' : 'Masuk dengan Google'}
-        </button>
+        <Script src="https://accounts.google.com/gsi/client" onReady={setupGoogle} />
+        {/* inert: tombol tidak bisa dipakai sebelum ketentuan disetujui */}
+        <div inert={signup && !agree} className={signup && !agree ? 'opacity-50' : ''}>
+          <div ref={box} className="flex min-h-[44px] justify-center" />
+        </div>
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
         <p className="text-sm">
           {signup ? 'Sudah punya akun? ' : 'Belum punya akun? '}
