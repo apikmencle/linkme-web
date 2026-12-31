@@ -6,7 +6,7 @@ import { currentUser } from '../../../lib/server-user'
 import { parseTarget } from '../../../lib/target'
 
 const CHARS = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-const RESERVED = ['api', 'report', 'dashboard', 'login', 'admin', 'privacy', 'terms', 'auth']
+const RESERVED = ['api', 'report', 'dashboard', 'login', 'signup', 'admin', 'privacy', 'terms', 'auth']
 
 const fail = (error: string, status: number) => Response.json({ error }, { status })
 
