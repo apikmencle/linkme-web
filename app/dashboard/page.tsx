@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import QRCode from 'qrcode'
 import { authClient } from '../../lib/auth-client'
+import { Stats } from '../../lib/stats'
 
 type Link = {
   id: string
@@ -12,6 +13,7 @@ type Link = {
   status: 'active' | 'disabled' | 'blocked'
   expires_at: string | null
   clicks: { count: number }[]
+  link_secrets: { link_id: string } | { link_id: string }[] | null
 }
 
 const field =
@@ -26,6 +28,8 @@ export default function Dashboard() {
   const [links, setLinks] = useState<Link[]>([])
   const [url, setUrl] = useState('')
   const [alias, setAlias] = useState('')
+  const [password, setPassword] = useState('')
+  const [open, setOpen] = useState('')
   const [days, setDays] = useState(30)
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
@@ -79,9 +83,10 @@ export default function Dashboard() {
   function create(e: FormEvent) {
     e.preventDefault()
     run(async () => {
-      await api('/api/links', 'POST', { url: withProtocol(url), alias, days })
+      await api('/api/links', 'POST', { url: withProtocol(url), alias, days, password })
       setUrl('')
       setAlias('')
+      setPassword('')
     }, 'Link dibuat')
   }
 
@@ -127,11 +132,17 @@ export default function Dashboard() {
         <p className="text-5xl font-bold text-lime">{links.reduce((n, l) => n + (l.clicks[0]?.count ?? 0), 0)}</p>
       </section>
 
+      <section className="rounded-3xl bg-white p-5 shadow-lg shadow-ink/10">
+        <Stats token={session.access_token} version={links} />
+      </section>
+
       <form onSubmit={create} className="flex flex-col gap-3">
         <input required aria-label="Link panjang" inputMode="url" autoCapitalize="none" value={url}
           onChange={(e) => setUrl(e.target.value)} placeholder="Tempel link di sini" className={field} />
         <input aria-label="Alias" autoCapitalize="none" maxLength={30} value={alias}
           onChange={(e) => setAlias(e.target.value)} placeholder="Alias (opsional), mis. promo-saya" className={field} />
+        <input aria-label="Password link" type="password" autoComplete="new-password" minLength={6} maxLength={100} value={password}
+          onChange={(e) => setPassword(e.target.value)} placeholder="Password link (opsional)" className={field} />
         <select aria-label="Masa berlaku" value={days} onChange={(e) => setDays(Number(e.target.value))} className={field}>
           <option value={7}>Berlaku 7 hari</option>
           <option value={30}>Berlaku 30 hari</option>
@@ -157,6 +168,7 @@ export default function Dashboard() {
           <div className="grid grid-cols-3 gap-2">
             <button className={small} onClick={() => navigator.clipboard.writeText(shortUrl(l.code)).then(() => setMessage('Tersalin'))}>Salin</button>
             <button className={small} onClick={() => downloadQr(l.code)}>QR</button>
+            <button className={small} aria-expanded={open === l.id} onClick={() => setOpen(open === l.id ? '' : l.id)}>Detail</button>
             {l.status !== 'blocked' && (
               <>
                 <button className={small} disabled={loading} onClick={() => {
@@ -173,6 +185,28 @@ export default function Dashboard() {
               </>
             )}
           </div>
+          {open === l.id && (
+            <div className="flex flex-col gap-3 border-t border-gray-400/30 pt-3">
+              <Stats token={session.access_token} linkId={l.id} version={links} />
+              {l.status !== 'blocked' && (() => {
+                const locked = Array.isArray(l.link_secrets) ? l.link_secrets.length > 0 : !!l.link_secrets
+                return (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm">{locked ? 'Dikunci password' : 'Tanpa password'}</span>
+                    <button className={small} disabled={loading} onClick={() => {
+                      const next = window.prompt('Password baru (minimal 6 karakter)')
+                      if (next) run(() => api('/api/my-links', 'PATCH', { id: l.id, password: next }), 'Password disimpan')
+                    }}>{locked ? 'Ganti' : 'Pasang'}</button>
+                    {locked && (
+                      <button className={small} disabled={loading} onClick={() =>
+                        run(() => api('/api/my-links', 'PATCH', { id: l.id, password: '' }), 'Password dihapus')
+                      }>Hapus password</button>
+                    )}
+                  </div>
+                )
+              })()}
+            </div>
+          )}
         </article>
       ))}
     </main>

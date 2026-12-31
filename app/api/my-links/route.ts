@@ -1,4 +1,5 @@
 import { db } from '../../../lib/db'
+import { hashPassword, validPassword } from '../../../lib/password'
 import { checkUrl } from '../../../lib/security'
 import { currentUser } from '../../../lib/server-user'
 import { parseTarget } from '../../../lib/target'
@@ -11,7 +12,7 @@ export async function GET(req: Request) {
 
   const { data, error } = await db()
     .from('links')
-    .select('id, code, target_url, status, expires_at, clicks(count)')
+    .select('id, code, target_url, status, expires_at, clicks(count), link_secrets(link_id)')
     .eq('owner_id', user.id)
     .order('created_at', { ascending: false })
     .limit(100)
@@ -19,16 +20,37 @@ export async function GET(req: Request) {
   return Response.json({ links: data })
 }
 
-// Ubah tujuan atau aktif/nonaktif. Link yang diblokir tidak bisa diubah
+// Ubah tujuan, status, atau password. Link yang diblokir tidak bisa diubah
 export async function PATCH(req: Request) {
   const user = await currentUser(req)
   if (!user) return fail('Silakan masuk', 401)
   const body = await req.json().catch(() => null)
-  const changes: { status?: string; target_url?: string } = {}
-
-  if (typeof body?.active === 'boolean') changes.status = body.active ? 'active' : 'disabled'
-
+  const id = String(body?.id)
   const supabase = db()
+
+  // Pastikan link milik pengguna sebelum mengubah apa pun
+  const owned = await supabase
+    .from('links')
+    .select('id')
+    .eq('id', id)
+    .eq('owner_id', user.id)
+    .neq('status', 'blocked')
+    .maybeSingle()
+  if (owned.error) return fail('Database bermasalah', 500)
+  if (!owned.data) return fail('Link tidak ditemukan atau diblokir', 404)
+
+  if (typeof body?.password === 'string') {
+    if (body.password && !validPassword(body.password)) return fail('Password harus 6-100 karakter', 400)
+    const { error } = body.password
+      ? await supabase
+          .from('link_secrets')
+          .upsert({ link_id: id, password_hash: hashPassword(body.password) })
+      : await supabase.from('link_secrets').delete().eq('link_id', id)
+    return error ? fail('Gagal menyimpan', 500) : Response.json({ ok: true })
+  }
+
+  const changes: { status?: string; target_url?: string } = {}
+  if (typeof body?.active === 'boolean') changes.status = body.active ? 'active' : 'disabled'
   if (body?.url !== undefined) {
     const target = parseTarget(body.url, req.headers.get('host') ?? '')
     if (!target.href) return fail(target.error!, 400)
@@ -40,17 +62,13 @@ export async function PATCH(req: Request) {
   }
   if (!Object.keys(changes).length) return fail('Tidak ada perubahan', 400)
 
-  // Filter owner_id memastikan hanya pemilik yang bisa mengubah
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from('links')
     .update(changes)
-    .eq('id', String(body?.id))
+    .eq('id', id)
     .eq('owner_id', user.id)
     .neq('status', 'blocked')
-    .select('id')
-  if (error) return fail('Gagal menyimpan', 500)
-  if (!data.length) return fail('Link tidak ditemukan atau diblokir', 404)
-  return Response.json({ ok: true })
+  return error ? fail('Gagal menyimpan', 500) : Response.json({ ok: true })
 }
 
 export async function DELETE(req: Request) {

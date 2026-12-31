@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto'
 import { db } from '../../../lib/db'
+import { hashPassword, validPassword } from '../../../lib/password'
 import { checkUrl, rateKey, verifyHuman } from '../../../lib/security'
 import { currentUser } from '../../../lib/server-user'
 import { parseTarget } from '../../../lib/target'
@@ -21,11 +22,13 @@ export async function POST(req: Request) {
   const user = await currentUser(req)
   if (!user && req.headers.has('authorization')) return fail('Sesi berakhir, masuk lagi', 401)
 
-  // Alias dan masa berlaku hanya untuk pengguna login
+  // Alias, password, dan masa berlaku hanya untuk pengguna login
   const alias = user && typeof body?.alias === 'string' ? body.alias.trim().toLowerCase() : ''
   if (alias && (!/^[a-z0-9-]{3,30}$/.test(alias) || RESERVED.includes(alias))) {
     return fail('Alias tidak valid: 3-30 huruf, angka, atau tanda hubung', 400)
   }
+  const password = user && typeof body?.password === 'string' ? body.password : ''
+  if (password && !validPassword(password)) return fail('Password harus 6-100 karakter', 400)
   const days = !user ? 30 : [0, 7, 30, 365].includes(body?.days) ? body.days : 30
 
   if (!user && !(await verifyHuman(body?.token, req))) {
@@ -48,13 +51,32 @@ export async function POST(req: Request) {
 
   for (let i = 0; i < 3; i++) {
     const code = alias || makeCode()
-    const { error } = await supabase.from('links').insert({
-      code,
-      target_url: target.href,
-      expires_at: expiresAt,
-      owner_id: user?.id ?? null,
-    })
+    const { data, error } = await supabase
+      .from('links')
+      .insert({
+        code,
+        target_url: target.href,
+        expires_at: expiresAt,
+        owner_id: user?.id ?? null,
+        // Link berpassword baru diaktifkan setelah passwordnya tersimpan
+        status: password ? 'disabled' : 'active',
+      })
+      .select('id')
+      .single()
+
     if (!error) {
+      if (password) {
+        const saved = await supabase
+          .from('link_secrets')
+          .insert({ link_id: data.id, password_hash: hashPassword(password) })
+        const opened = saved.error
+          ? saved
+          : await supabase.from('links').update({ status: 'active' }).eq('id', data.id)
+        if (opened.error) {
+          await supabase.from('links').delete().eq('id', data.id)
+          return fail('Gagal menyimpan password', 500)
+        }
+      }
       const proto = req.headers.get('x-forwarded-proto') ?? 'http'
       return Response.json(
         { code, shortUrl: `${proto}://${host}/${code}`, expiresAt },
