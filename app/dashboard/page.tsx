@@ -154,7 +154,7 @@ export default function Dashboard() {
             {l.status === 'active' ? 'Aktif' : l.status === 'disabled' ? 'Nonaktif' : 'Diblokir'} ·{' '}
             {l.expires_at ? `sampai ${new Date(l.expires_at).toLocaleDateString('id-ID')}` : 'tanpa batas'}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <button className={small} onClick={() => navigator.clipboard.writeText(shortUrl(l.code)).then(() => setMessage('Tersalin'))}>Salin</button>
             <button className={small} onClick={() => downloadQr(l.code)}>QR</button>
             {l.status !== 'blocked' && (

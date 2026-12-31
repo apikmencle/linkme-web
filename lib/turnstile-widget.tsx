@@ -23,6 +23,7 @@ export function Turnstile({ onToken }: { onToken: (token: string) => void }) {
           if (!box.current || box.current.childElementCount) return
           window.turnstile?.render(box.current, {
             sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
+            size: 'flexible',
             callback: onToken,
             'expired-callback': () => onToken(''),
             'error-callback': () => onToken(''),
