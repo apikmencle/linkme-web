@@ -10,14 +10,21 @@ export async function GET(req: Request) {
   const user = await currentUser(req)
   if (!user) return fail('Silakan masuk', 401)
 
-  const { data, error } = await db()
-    .from('links')
-    .select('id, code, target_url, status, expires_at, clicks(count), link_secrets(link_id)')
-    .eq('owner_id', user.id)
-    .order('created_at', { ascending: false })
-    .limit(100)
-  if (error) return fail('Database bermasalah', 500)
-  return Response.json({ links: data })
+  // Supabase membatasi 1000 baris per permintaan, jadi diambil bertahap
+  const links = []
+  for (let from = 0; from < 10000; from += 1000) {
+    const { data, error } = await db()
+      .from('links')
+      .select('id, code, target_url, status, expires_at, clicks(count), link_secrets(link_id)')
+      .eq('owner_id', user.id)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, from + 999)
+    if (error) return fail('Database bermasalah', 500)
+    links.push(...data)
+    if (data.length < 1000) break
+  }
+  return Response.json({ links })
 }
 
 // Ubah tujuan, status, atau password. Link yang diblokir tidak bisa diubah
@@ -49,7 +56,9 @@ export async function PATCH(req: Request) {
     return error ? fail('Gagal menyimpan', 500) : Response.json({ ok: true })
   }
 
-  const changes: { status?: string; target_url?: string } = {}
+  const changes: { status?: string; target_url?: string; expires_at?: string } = {}
+  // Perpanjang: berlaku 30 hari lagi dari sekarang
+  if (body?.extend === true) changes.expires_at = new Date(Date.now() + 30 * 86400000).toISOString()
   if (typeof body?.active === 'boolean') changes.status = body.active ? 'active' : 'disabled'
   if (body?.url !== undefined) {
     const target = parseTarget(body.url, req.headers.get('host') ?? '')
@@ -57,6 +66,7 @@ export async function PATCH(req: Request) {
     const limit = await supabase.rpc('hit_rate_limit', { p_key: 'edit:' + user.id, p_limit: 50 })
     if (limit.error || !limit.data) return fail('Batas perubahan harian sudah habis', 429)
     const verdict = await checkUrl(target.href)
+    if (verdict === 'unknown') await supabase.rpc('refund_rate_limit', { p_key: 'edit:' + user.id })
     if (verdict !== 'safe') return fail('Link tujuan ditolak atau gagal diperiksa', 422)
     changes.target_url = target.href
   }

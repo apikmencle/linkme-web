@@ -36,8 +36,17 @@ export async function POST(req: Request) {
   }
 
   const supabase = db()
+  // Alias yang sudah dipakai ditolak sebelum kuota terpotong
+  if (alias) {
+    const taken = await supabase.from('links').select('id').eq('code', alias).maybeSingle()
+    if (taken.error) return fail('Database bermasalah', 500)
+    if (taken.data) return fail('Alias sudah dipakai', 409)
+  }
+  const key = user ? 'user:' + user.id : rateKey('create', req)
+  // Kembalikan kuota jika gagal bukan karena kesalahan pengguna
+  const refund = () => supabase.rpc('refund_rate_limit', { p_key: key })
   const limit = await supabase.rpc('hit_rate_limit', {
-    p_key: user ? 'user:' + user.id : rateKey('create', req),
+    p_key: key,
     p_limit: user ? 50 : 5,
   })
   if (limit.error) return fail('Database bermasalah', 500)
@@ -45,7 +54,10 @@ export async function POST(req: Request) {
 
   const verdict = await checkUrl(target.href)
   if (verdict === 'danger') return fail('Link ini terdeteksi berbahaya', 422)
-  if (verdict === 'unknown') return fail('Pemeriksaan keamanan gagal, coba lagi nanti', 503)
+  if (verdict === 'unknown') {
+    await refund()
+    return fail('Pemeriksaan keamanan gagal, coba lagi nanti', 503)
+  }
 
   const expiresAt = days ? new Date(Date.now() + days * 86400000).toISOString() : null
 
@@ -74,6 +86,7 @@ export async function POST(req: Request) {
           : await supabase.from('links').update({ status: 'active' }).eq('id', data.id)
         if (opened.error) {
           await supabase.from('links').delete().eq('id', data.id)
+          await refund()
           return fail('Gagal menyimpan password', 500)
         }
       }
@@ -86,5 +99,6 @@ export async function POST(req: Request) {
     if (error.code !== '23505') break
     if (alias) return fail('Alias sudah dipakai', 409)
   }
+  await refund()
   return fail('Gagal membuat link', 500)
 }

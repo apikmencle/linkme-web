@@ -46,7 +46,7 @@ async function findLink(code: string) {
 
 function go(req: Request, link: { id: string; target_url: string }, status: number) {
   const ua = req.headers.get('user-agent') ?? ''
-  const device = /bot|crawl|spider/i.test(ua) ? 'bot' : /mobi|android/i.test(ua) ? 'mobile' : 'desktop'
+  const device = /bot|crawl|spider|slurp|preview|facebookexternalhit|^whatsapp/i.test(ua) ? 'bot' : /mobi|android/i.test(ua) ? 'mobile' : 'desktop'
   const country = req.headers.get('x-vercel-ip-country')
   let referrer: string | null = null
   try {
@@ -55,6 +55,7 @@ function go(req: Request, link: { id: string; target_url: string }, status: numb
 
   // Maksimal 20 klik tercatat per link per pengunjung per hari. Redirect tetap jalan
   after(async () => {
+    if (device === 'bot') return // bot tidak dihitung
     const supabase = db()
     const limit = await supabase.rpc('hit_rate_limit', { p_key: rateKey('click:' + link.id, req), p_limit: 20 })
     if (limit.data) await supabase.from('clicks').insert({ link_id: link.id, referrer, country, device })

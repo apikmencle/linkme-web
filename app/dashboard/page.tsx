@@ -238,12 +238,13 @@ export default function Dashboard() {
             {shown.length === 0 && <p className="text-center text-sm opacity-60">Tidak ada link.</p>}
             {shown.map((l) => {
               const locked = Array.isArray(l.link_secrets) ? l.link_secrets.length > 0 : !!l.link_secrets
+              const expired = !!l.expires_at && new Date(l.expires_at) < new Date()
               return (
                 <article key={l.id} className={`${card} flex flex-col gap-2`}>
                   <a href={shortUrl(l.code)} target="_blank" rel="noreferrer" className="break-all text-lg font-bold text-blue-600">/{l.code}</a>
                   <p className="truncate text-xs opacity-60">{l.target_url}</p>
                   <p className="text-xs">
-                    {clicksOf(l)} klik · {l.status === 'active' ? 'Aktif' : l.status === 'disabled' ? 'Nonaktif' : 'Diblokir'} ·{' '}
+                    {clicksOf(l)} klik · {l.status === 'blocked' ? 'Diblokir' : expired ? 'Kedaluwarsa' : l.status === 'active' ? 'Aktif' : 'Nonaktif'} ·{' '}
                     {l.expires_at ? `sampai ${new Date(l.expires_at).toLocaleDateString('id-ID')}` : 'tanpa batas'}
                     {locked ? ' · dikunci' : ''}
                   </p>
@@ -267,6 +268,11 @@ export default function Dashboard() {
                       </>
                     )}
                   </div>
+                  {expired && l.status !== 'blocked' && (
+                    <button className={small} disabled={loading} onClick={() =>
+                      run(() => api('/api/my-links', 'PATCH', { id: l.id, extend: true }), 'Diperpanjang 30 hari')
+                    }>Perpanjang 30 hari</button>
+                  )}
                   {open === l.id && (
                     <div className="flex flex-col gap-3 border-t border-gray-400/30 pt-3">
                       <Stats token={session.access_token} linkId={l.id} version={links} />
