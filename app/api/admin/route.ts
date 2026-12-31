@@ -2,8 +2,8 @@ import { db } from '../../../lib/db'
 import { currentUser } from '../../../lib/server-user'
 
 const fail = (error: string, status: number) => Response.json({ error }, { status })
+const done = () => Response.json({ ok: true })
 
-// Peran diperiksa di server pada setiap permintaan
 async function isAdmin(req: Request) {
   const user = await currentUser(req)
   if (!user) return false
@@ -23,37 +23,48 @@ export async function GET(req: Request) {
   return Response.json({ reports: data })
 }
 
-// action: 'block' | 'unblock' (memakai code), 'reject' (memakai reportId)
+// block/unblock: link. ban/unban: pemilik link. reject: laporan
 export async function POST(req: Request) {
   if (!(await isAdmin(req))) return fail('Khusus admin', 403)
   const body = await req.json().catch(() => null)
+  const action = body?.action
   const supabase = db()
 
-  if (body?.action === 'reject') {
-    const { error } = await supabase
-      .from('reports')
-      .update({ status: 'rejected' })
-      .eq('id', Number(body.reportId))
-    return error ? fail('Gagal menyimpan', 500) : Response.json({ ok: true })
+  if (action === 'reject') {
+    const { error } = await supabase.from('reports').update({ status: 'rejected' }).eq('id', Number(body.reportId))
+    return error ? fail('Gagal menyimpan', 500) : done()
   }
+  if (!['block', 'unblock', 'ban', 'unban'].includes(action)) return fail('Aksi tidak dikenal', 400)
 
-  if (body?.action !== 'block' && body?.action !== 'unblock') return fail('Aksi tidak dikenal', 400)
+  const link = await supabase.from('links').select('id, owner_id').eq('code', String(body.code)).maybeSingle()
+  if (link.error) return fail('Database bermasalah', 500)
+  if (!link.data) return fail('Kode tidak ditemukan', 404)
+  const { id, owner_id } = link.data
 
-  const { data, error } = await supabase
-    .from('links')
-    .update({ status: body.action === 'block' ? 'blocked' : 'active' })
-    .eq('code', String(body.code))
-    .select('id')
-  if (error) return fail('Gagal menyimpan', 500)
-  if (!data.length) return fail('Kode tidak ditemukan', 404)
+  if (action === 'ban' || action === 'unban') {
+    if (!owner_id) return fail('Link tamu tidak punya pemilik', 400)
+    const owner = await supabase.from('profiles').select('role').eq('id', owner_id).maybeSingle()
+    if (owner.error) return fail('Database bermasalah', 500)
+    if (owner.data?.role === 'admin') return fail('Admin tidak bisa diblokir', 400)
+    const saved = await supabase.from('profiles').update({ banned: action === 'ban' }).eq('id', owner_id)
+    if (saved.error) return fail('Gagal menyimpan', 500)
+    if (action === 'unban') return done()
 
-  if (body.action === 'block') {
-    const done = await supabase
+    const all = await supabase.from('links').update({ status: 'blocked' }).eq('owner_id', owner_id).select('id')
+    if (all.error) return fail('Pengguna diblokir, tetapi link gagal diblokir', 500)
+    const closed = await supabase
       .from('reports')
       .update({ status: 'resolved' })
-      .eq('link_id', data[0].id)
+      .in('link_id', all.data.map((l) => l.id))
       .eq('status', 'open')
-    if (done.error) return fail('Link diblokir, tetapi laporan gagal ditutup', 500)
+    return closed.error ? fail('Diblokir, tetapi laporan gagal ditutup', 500) : done()
   }
-  return Response.json({ ok: true })
+
+  const saved = await supabase.from('links').update({ status: action === 'block' ? 'blocked' : 'active' }).eq('id', id)
+  if (saved.error) return fail('Gagal menyimpan', 500)
+  if (action === 'block') {
+    const closed = await supabase.from('reports').update({ status: 'resolved' }).eq('link_id', id).eq('status', 'open')
+    if (closed.error) return fail('Link diblokir, tetapi laporan gagal ditutup', 500)
+  }
+  return done()
 }
