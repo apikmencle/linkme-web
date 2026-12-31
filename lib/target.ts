@@ -8,6 +8,6 @@ export function parseTarget(raw: unknown, host: string) {
   }
   if (!['http:', 'https:'].includes(url.protocol)) return { error: 'Hanya link http atau https' }
   if (url.username || url.password || url.href.length > 2048) return { error: 'URL tidak diizinkan' }
-  if (url.host === host) return { error: 'Tidak bisa memendekkan link LinkMe' }
+  if (url.host === host) return { error: 'Tidak bisa memendekkan link PixyURL' }
   return { href: url.href }
 }

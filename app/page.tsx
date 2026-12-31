@@ -54,65 +54,74 @@ export default function Home() {
     }
   }
 
+  const promo = 'Alias sendiri • QR code • Hitung klik • Aman dari link berbahaya •'
+  const features = [
+    ['Alias yang mudah diingat', 'Masuk, lalu pakai nama sendiri, misalnya /promo-saya.', 'bg-[#7a3cf0] text-white'],
+    ['Pantau setiap klik', 'Lihat jumlah klik setiap link dari dashboard Anda.', 'bg-ink text-white'],
+    ['Diperiksa sebelum dibuat', 'Alamat tujuan dicek dengan Google Safe Browsing.', 'bg-[#ff6b57] text-ink'],
+  ]
+
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-6 px-5 py-10">
-      <header className="text-center">
-        <h1 className="text-4xl font-bold tracking-tight">
-          Link<span className="text-blue-600">Me</span>
-        </h1>
-        <p className="mt-2 text-sm opacity-70">Pendekkan link panjang dalam satu langkah.</p>
-      </header>
+    <main className="overflow-hidden">
+      <section className="relative bg-blue-600 px-5 pb-24 pt-8 text-white">
+        <div aria-hidden="true" className="float absolute -right-7 top-2 h-24 w-24 rounded-3xl border-[14px] border-[#5b82ff]" />
+        <div className="rise relative mx-auto max-w-md">
+          <h1 className="text-5xl font-bold leading-none tracking-tight">
+            Link panjang?<br /><span className="text-lime">Jadi ringkas.</span>
+          </h1>
+          <p className="mt-4 max-w-72 leading-relaxed">Pendekkan, bagikan, dan buat QR code dalam satu langkah.</p>
+        </div>
+      </section>
 
-      <form onSubmit={submit} className="flex flex-col gap-3">
-        <label htmlFor="url" className="sr-only">Link panjang</label>
-        <input
-          id="url"
-          type="text"
-          inputMode="url"
-          autoCapitalize="none"
-          autoCorrect="off"
-          required
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder="Tempel link di sini"
-          className="w-full rounded-xl border border-gray-400/50 bg-transparent px-4 py-3 outline-none focus:border-blue-600"
-        />
-        <Turnstile onToken={setToken} />
-        <button
-          disabled={loading || !token}
-          className="rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white disabled:opacity-60"
-        >
-          {loading ? 'Memproses...' : 'Pendekkan'}
-        </button>
-      </form>
-
-      {error && <p role="alert" className="text-center text-sm text-red-500">{error}</p>}
-
-      {result && (
-        <section className="flex flex-col items-center gap-3 rounded-2xl border border-gray-400/40 p-5">
-          <a href={result.shortUrl} target="_blank" rel="noreferrer" className="break-all text-center text-base font-semibold text-blue-600">
-            {result.shortUrl}
-          </a>
-          <button onClick={copy} className="w-full rounded-xl border border-blue-600 px-4 py-2 font-medium">
-            {copied ? 'Tersalin' : 'Salin link'}
+      <div className="relative mx-auto -mt-16 flex max-w-md flex-col gap-4 px-4">
+        <form onSubmit={submit} className="rise flex flex-col gap-3 rounded-3xl bg-white p-5 shadow-xl shadow-ink/15">
+          <label htmlFor="url" className="text-sm font-semibold">Tempel link Anda</label>
+          <input id="url" type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" required
+            value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..."
+            className="w-full rounded-2xl border-2 border-[#d5dcf5] px-4 py-3 outline-none focus:border-blue-600" />
+          <Turnstile onToken={setToken} />
+          <button disabled={loading || !token} className="rounded-2xl bg-ink px-4 py-4 text-lg font-bold text-white transition active:scale-95 disabled:opacity-60">
+            {loading ? 'Memproses...' : 'Pendekkan sekarang'}
           </button>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={result.qr} alt="QR code link pendek" width={192} height={192} className="rounded-lg" />
-          <a href={result.qr} download={`linkme-${result.code}.png`} className="text-sm underline">
-            Unduh QR code
-          </a>
-          <p className="text-xs opacity-60">
-            Berlaku sampai {new Date(result.expiresAt).toLocaleDateString('id-ID', { dateStyle: 'long' })}
-          </p>
-        </section>
-      )}
+          <p className="text-center text-xs opacity-70">Tamu: 5 link per hari, berlaku 30 hari</p>
+        </form>
 
-      <p className="text-center text-xs opacity-60">Tamu: 5 link per hari, berlaku 30 hari.</p>
-      <a href="/dashboard" className="text-center text-sm font-medium text-blue-600">Masuk / Dashboard</a>
-      <a href="/report" className="text-center text-xs underline opacity-60">Lapor link berbahaya</a>
-      <p className="text-center text-xs opacity-60">
-        <a href="/terms" className="underline">Ketentuan</a> · <a href="/privacy" className="underline">Privasi</a>
-      </p>
+        {error && <p role="alert" className="rounded-2xl bg-white p-4 text-center text-sm text-red-600">{error}</p>}
+
+        {result && (
+          <section className="rise flex flex-col items-center gap-3 rounded-3xl bg-white p-5 shadow-lg shadow-ink/10">
+            <a href={result.shortUrl} target="_blank" rel="noreferrer" className="break-all text-center text-lg font-bold text-blue-600">
+              {result.shortUrl.replace(/^https?:\/\//, '')}
+            </a>
+            <button onClick={copy} className="w-full rounded-2xl bg-lime px-4 py-3 font-semibold">
+              {copied ? 'Tersalin' : 'Salin link'}
+            </button>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={result.qr} alt="QR code link pendek" width={192} height={192} className="rounded-lg" />
+            <a href={result.qr} download={`pixyurl-${result.code}.png`} className="text-sm underline">Unduh QR code</a>
+            <p className="text-xs opacity-70">
+              Berlaku sampai {new Date(result.expiresAt).toLocaleDateString('id-ID', { dateStyle: 'long' })}
+            </p>
+          </section>
+        )}
+      </div>
+
+      <div className="mt-8 overflow-hidden whitespace-nowrap bg-lime py-3 font-bold">
+        <div className="slide inline-flex">
+          <span className="pr-6">{promo}</span>
+          <span aria-hidden="true" className="pr-6">{promo}</span>
+        </div>
+      </div>
+
+      <section className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-8">
+        <h2 className="text-3xl font-bold leading-tight">Lebih dari sekadar pendek</h2>
+        {features.map(([title, text, color]) => (
+          <article key={title} className={`rounded-3xl p-6 ${color}`}>
+            <h3 className="text-xl font-bold">{title}</h3>
+            <p className="mt-2 text-sm leading-relaxed">{text}</p>
+          </article>
+        ))}
+      </section>
     </main>
   )
 }

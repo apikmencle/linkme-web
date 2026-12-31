@@ -90,7 +90,7 @@ export default function Dashboard() {
   async function downloadQr(code: string) {
     const a = document.createElement('a')
     a.href = await QRCode.toDataURL(shortUrl(code), { width: 512, margin: 2 })
-    a.download = `linkme-${code}.png`
+    a.download = `pixyurl-${code}.png`
     a.click()
   }
 
@@ -104,8 +104,8 @@ export default function Dashboard() {
 
   if (!session) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 px-5 text-center">
-        <h1 className="text-2xl font-bold">Masuk ke LinkMe</h1>
+      <main className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center gap-4 px-5 text-center">
+        <h1 className="text-2xl font-bold">Masuk ke PixyURL</h1>
         <button onClick={signIn} className={primary}>Masuk dengan Google</button>
         <a href="/" className="text-sm underline">Kembali ke beranda</a>
       </main>
@@ -121,6 +121,11 @@ export default function Dashboard() {
         </div>
         <button onClick={() => { setLinks([]); authClient().auth.signOut() }} className={small}>Keluar</button>
       </header>
+
+      <section className="rise rounded-3xl bg-ink p-5 text-white">
+        <p className="text-sm">Total klik dari {links.length} link</p>
+        <p className="text-5xl font-bold text-lime">{links.reduce((n, l) => n + (l.clicks[0]?.count ?? 0), 0)}</p>
+      </section>
 
       <form onSubmit={create} className="flex flex-col gap-3">
         <input required aria-label="Link panjang" inputMode="url" autoCapitalize="none" value={url}
@@ -141,7 +146,7 @@ export default function Dashboard() {
       {links.length === 0 && <p className="text-center text-sm opacity-60">Belum ada link.</p>}
 
       {links.map((l) => (
-        <article key={l.id} className="flex flex-col gap-2 rounded-2xl border border-gray-400/40 p-4">
+        <article key={l.id} className="flex flex-col gap-2 rise rounded-3xl bg-white p-5 shadow-lg shadow-ink/10">
           <a href={shortUrl(l.code)} target="_blank" rel="noreferrer" className="break-all font-semibold text-blue-600">/{l.code}</a>
           <p className="truncate text-xs opacity-60">{l.target_url}</p>
           <p className="text-xs">

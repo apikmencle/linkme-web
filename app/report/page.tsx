@@ -40,7 +40,7 @@ export default function Report() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-4 px-5 py-10">
+    <main className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col justify-center gap-4 px-5 py-10">
       <h1 className="text-center text-2xl font-bold">Lapor link</h1>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <input

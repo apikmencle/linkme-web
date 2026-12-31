@@ -5,7 +5,7 @@ export default function Terms() {
     <Legal
       title="Ketentuan Layanan"
       sections={[
-        ['Layanan', 'LinkMe adalah layanan pemendek link gratis dan non-komersial. Dengan memakainya, Anda menyetujui ketentuan ini.'],
+        ['Layanan', 'PixyURL adalah layanan pemendek link gratis dan non-komersial. Dengan memakainya, Anda menyetujui ketentuan ini.'],
         ['Yang dilarang', 'Phishing, penipuan, malware, spam, konten ilegal, eksploitasi anak, ujaran kebencian, pelanggaran hak cipta, dan menyamarkan tujuan link untuk mengelabui orang.'],
         ['Tindakan kami', 'Link atau akun yang melanggar dapat diblokir atau dihapus tanpa pemberitahuan.'],
         ['Tanggung jawab', 'Anda bertanggung jawab atas link yang Anda buat. Tujuan link adalah situs pihak lain di luar kendali kami.'],

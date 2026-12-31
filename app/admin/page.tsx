@@ -86,7 +86,7 @@ export default function Admin() {
 
       <h2 className="font-semibold">Laporan terbuka ({reports.length})</h2>
       {reports.map((r) => (
-        <article key={r.id} className="flex flex-col gap-2 rounded-2xl border border-gray-400/40 p-4 text-sm">
+        <article key={r.id} className="flex flex-col gap-2 rounded-3xl bg-white p-5 shadow-lg shadow-ink/10 text-sm">
           <p className="font-semibold">/{r.links?.code}</p>
           {/* Sengaja teks biasa agar tidak terbuka tanpa sengaja */}
           <p className="break-all text-xs opacity-60">{r.links?.target_url}</p>

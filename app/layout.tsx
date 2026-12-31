@@ -1,29 +1,32 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
+import type { Metadata } from 'next'
+import { Inter, Space_Grotesk } from 'next/font/google'
+import Link from 'next/link'
+import { Logo } from '../lib/logo'
+import './globals.css'
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const body = Inter({ subsets: ['latin'], variable: '--font-body' })
+const head = Space_Grotesk({ subsets: ['latin'], variable: '--font-head' })
 
 export const metadata: Metadata = {
-  title: "LinkMe - Pendekkan Link",
-  description: "Layanan shortlink gratis dengan QR code",
-};
+  title: 'PixyURL - Pendekkan Link',
+  description: 'Layanan shortlink gratis dengan QR code',
+}
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="id"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="id" className={`${body.variable} ${head.variable}`}>
+      <body>
+        <header className="flex items-center justify-between bg-blue-600 px-5 py-3 text-white">
+          <Link href="/" aria-label="Beranda PixyURL"><Logo /></Link>
+          <Link href="/dashboard" className="rounded-full bg-lime px-5 py-2.5 text-sm font-semibold text-ink">Dashboard</Link>
+        </header>
+        {children}
+        <footer className="flex justify-center gap-5 px-5 py-8 text-sm text-blue-600">
+          <Link href="/report">Lapor link</Link>
+          <Link href="/terms">Ketentuan</Link>
+          <Link href="/privacy">Privasi</Link>
+        </footer>
+      </body>
     </html>
-  );
+  )
 }

@@ -3,7 +3,7 @@ import { db } from '../../lib/db'
 
 const info = (message: string, status: number) =>
   new Response(
-    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>LinkMe</title><p style="font-family:sans-serif;text-align:center;margin-top:30vh">${message}</p>`,
+    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>PixyURL</title><body style="margin:0;background:#2457f5;color:#fff;font-family:sans-serif;text-align:center"><h1 style="margin:30vh 20px 16px">${message}</h1><a href="/" style="color:#c8f53c">Buat link di PixyURL</a>`,
     { status, headers: { 'content-type': 'text/html; charset=utf-8' } },
   )
 

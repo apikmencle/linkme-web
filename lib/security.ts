@@ -37,7 +37,7 @@ export async function checkUrl(url: string) {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          client: { clientId: 'linkme', clientVersion: '1.0' },
+          client: { clientId: 'pixyurl', clientVersion: '1.0' },
           threatInfo: {
             threatTypes: ['MALWARE', 'SOCIAL_ENGINEERING', 'UNWANTED_SOFTWARE'],
             platformTypes: ['ANY_PLATFORM'],
