@@ -77,7 +77,7 @@ export function AuthScreen({ mode }: { mode: 'login' | 'signup' }) {
             </span>
           </label>
         )}
-        <Script src="https://accounts.google.com/gsi/client" onReady={setupGoogle} />
+        <Script src="https://accounts.google.com/gsi/client" onReady={() => void setupGoogle()} />
         {/* inert: tombol tidak bisa dipakai sebelum ketentuan disetujui */}
         <div inert={signup && !agree} className={signup && !agree ? 'opacity-50' : ''}>
           <div ref={box} className="flex min-h-[44px] justify-center" />
