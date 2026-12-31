@@ -1,7 +1,9 @@
 'use client'
 
-import { FormEvent, useState } from 'react'
+import Link from 'next/link'
+import { FormEvent, useEffect, useState } from 'react'
 import QRCode from 'qrcode'
+import { authClient } from '../lib/auth-client'
 import { Turnstile } from '../lib/turnstile-widget'
 
 type Result = { code: string; shortUrl: string; expiresAt: string; qr: string }
@@ -13,6 +15,22 @@ export default function Home() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [access, setAccess] = useState<string | null | undefined>(undefined)
+  const [left, setLeft] = useState<number | null>(null)
+  const guestEmpty = access === null && left === 0
+
+  useEffect(() => {
+    const { data } = authClient().auth.onAuthStateChange((_e, s) => setAccess(s?.access_token ?? null))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  useEffect(() => {
+    if (access !== null) return
+    fetch('/api/links')
+      .then((res) => res.json())
+      .then((d) => setLeft(d.remaining))
+      .catch(() => {})
+  }, [access])
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -28,11 +46,17 @@ export default function Home() {
     try {
       const res = await fetch('/api/links', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: {
+          'content-type': 'application/json',
+          // Pengguna yang sudah masuk memakai kuota akunnya, bukan kuota tamu
+          ...(access ? { authorization: `Bearer ${access}` } : {}),
+        },
         body: JSON.stringify({ url: full, token }),
       })
       const data = await res.json()
+      if (res.status === 429 && !access) setLeft(0)
       if (!res.ok) throw new Error(data.error)
+      if (!access) setLeft(data.remaining)
       const qr = await QRCode.toDataURL(data.shortUrl, { width: 512, margin: 2 })
       setResult({ ...data, qr })
     } catch (err) {
@@ -74,6 +98,14 @@ export default function Home() {
       </section>
 
       <div className="relative mx-auto -mt-16 flex max-w-md flex-col gap-4 px-4">
+        {guestEmpty ? (
+          <section className="rise flex flex-col gap-3 rounded-3xl bg-white p-6 text-center shadow-xl shadow-ink/15">
+            <h2 className="text-xl font-bold">Link gratis sudah habis</h2>
+            <p className="text-sm opacity-70">Daftar atau masuk untuk terus memendekkan link.</p>
+            <Link href="/signup" className="rounded-2xl bg-lime px-4 py-3 font-bold text-ink">Daftar gratis</Link>
+            <Link href="/login" className="rounded-2xl bg-ink px-4 py-3 font-bold text-white">Masuk</Link>
+          </section>
+        ) : (
         <form onSubmit={submit} className="rise flex flex-col gap-3 rounded-3xl bg-white p-5 shadow-xl shadow-ink/15">
           <label htmlFor="url" className="text-sm font-semibold">Tempel link Anda</label>
           <input id="url" type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" required
@@ -83,8 +115,15 @@ export default function Home() {
           <button disabled={loading || !token} className="rounded-2xl bg-ink px-4 py-4 text-lg font-bold text-white transition active:scale-95 disabled:opacity-60">
             {loading ? 'Memproses...' : 'Pendekkan sekarang'}
           </button>
-          <p className="text-center text-xs opacity-70">Tamu: 5 link per hari, berlaku 30 hari</p>
+          <p className="text-center text-xs opacity-70">
+            {access
+              ? 'Link tersimpan di dashboard Anda, berlaku 30 hari'
+              : left === null
+                ? '3 link gratis tanpa akun, berlaku 30 hari'
+                : `Sisa link gratis: ${left} dari 3, berlaku 30 hari`}
+          </p>
         </form>
+        )}
 
         {error && <p role="alert" className="rounded-2xl bg-white p-4 text-center text-sm text-red-600">{error}</p>}
 

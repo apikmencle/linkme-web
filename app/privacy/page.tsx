@@ -5,7 +5,7 @@ export default function Privacy() {
     <Legal
       title="Kebijakan Privasi"
       sections={[
-        ['Data akun', 'Jika masuk dengan Google, kami menyimpan data profil dasar dari Google, seperti alamat email, nama, dan foto. Sesi masuk disimpan di browser Anda.'],
+        ['Data akun', 'Jika masuk dengan Google, kami menyimpan data profil dasar dari Google, seperti alamat email, nama, dan foto. Sesi masuk disimpan di browser Anda. Untuk tamu, sebuah cookie menyimpan jumlah link gratis yang sudah dipakai.'],
         ['Data link', 'Kami menyimpan URL tujuan, kode link, masa berlaku, dan laporan yang dikirim. Password link disimpan dalam bentuk hash. Link kedaluwarsa tidak lagi dialihkan, tetapi datanya masih tersimpan.'],
         ['Data klik', 'Waktu klik, domain perujuk, negara, dan jenis perangkat. Alamat IP mentah tidak disimpan di database kami; untuk membatasi penyalahgunaan hanya disimpan hash-nya. Penyedia hosting dapat mencatat IP di log server.'],
         ['Pihak ketiga', 'Vercel (hosting), Supabase (database dan login), Cloudflare Turnstile (anti-bot), serta Google (login dan Safe Browsing, yang menerima URL tujuan untuk diperiksa).'],
