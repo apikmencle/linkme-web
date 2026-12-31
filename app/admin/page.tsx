@@ -24,6 +24,7 @@ export default function Admin() {
   const [reports, setReports] = useState<Report[]>([])
   const [code, setCode] = useState('')
   const [message, setMessage] = useState('')
+  const [access, setAccess] = useState<'cek' | 'ya' | 'tidak'>('cek')
 
   useEffect(() => {
     const { data } = authClient().auth.onAuthStateChange((_e, s) => setToken(s?.access_token ?? null))
@@ -45,7 +46,16 @@ export default function Admin() {
   )
 
   const load = useCallback(
-    () => api().then((d) => setReports(d.reports)).catch((e) => setMessage(e.message)),
+    () =>
+      api()
+        .then((d) => {
+          setReports(d.reports)
+          setAccess('ya')
+        })
+        .catch((e) => {
+          setMessage(e.message)
+          setAccess((a) => (a === 'ya' ? a : 'tidak'))
+        }),
     [api],
   )
 
@@ -76,6 +86,17 @@ export default function Admin() {
     return (
       <main className="p-10 text-center">
         <Link href="/login" className="underline">Masuk dulu</Link>
+      </main>
+    )
+  }
+
+  // Panel hanya tampil setelah server memastikan akun ini admin
+  if (access === 'cek') return <main className="p-10 text-center">Memuat...</main>
+  if (access === 'tidak') {
+    return (
+      <main className="flex flex-col items-center gap-3 p-10 text-center">
+        <p>{message === 'Khusus admin' ? 'Halaman tidak ditemukan' : message}</p>
+        <Link href="/" className="underline">Kembali ke beranda</Link>
       </main>
     )
   }
