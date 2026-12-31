@@ -18,3 +18,14 @@ input, select, textarea { background-color: #fff; }
 .float { animation: float 6s ease-in-out infinite; }
 .slide { animation: slide 16s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .rise, .float, .slide { animation: none; } }
+
+/* Animasi ringan pada ikon dan kartu */
+@keyframes bob { 50% { transform: translateY(-5px) } }
+@keyframes wiggle { 25% { transform: rotate(-14deg) } 75% { transform: rotate(14deg) } }
+.bob { display: inline-block; animation: bob 2.8s ease-in-out infinite; }
+:is(a, button, summary):not(:disabled):is(:hover, :active, :focus-visible) > i { animation: wiggle .5s ease; }
+/* Kartu muncul saat digulir, di browser yang mendukung */
+@supports (animation-timeline: view()) {
+  .reveal { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+}
+@media (prefers-reduced-motion: reduce) { .bob, .reveal, i { animation: none !important; } }

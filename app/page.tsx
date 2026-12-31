@@ -197,8 +197,8 @@ export default function Home() {
       <section className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-8">
         <h2 className="text-3xl font-bold leading-tight">Lebih dari sekadar pendek</h2>
         {features.map(([title, text, color, icon]) => (
-          <article key={title} className={`rounded-3xl p-6 ${color}`}>
-            <Icon name={icon} className="mb-3 text-3xl" />
+          <article key={title} className={`reveal rounded-3xl p-6 ${color}`}>
+            <Icon name={icon} className="bob mb-3 text-3xl" />
             <h3 className="text-xl font-bold">{title}</h3>
             <p className="mt-2 text-sm leading-relaxed">{text}</p>
           </article>
