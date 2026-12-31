@@ -53,8 +53,11 @@ function go(req: Request, link: { id: string; target_url: string }, status: numb
     referrer = new URL(req.headers.get('referer') ?? '').host
   } catch {}
 
+  // Maksimal 20 klik tercatat per link per pengunjung per hari. Redirect tetap jalan
   after(async () => {
-    await db().from('clicks').insert({ link_id: link.id, referrer, country, device })
+    const supabase = db()
+    const limit = await supabase.rpc('hit_rate_limit', { p_key: rateKey('click:' + link.id, req), p_limit: 20 })
+    if (limit.data) await supabase.from('clicks').insert({ link_id: link.id, referrer, country, device })
   })
 
   return new Response(null, {
@@ -78,7 +81,7 @@ export async function POST(req: Request, { params }: Context) {
 
   // Maksimal 10 password salah per link per pengunjung per hari (reset 07.00 WIB)
   const key = rateKey('pw:' + code, req)
-    const limit = await db().rpc('hit_rate_limit', { p_key: key, p_limit: 10 })
+  const limit = await db().rpc('hit_rate_limit', { p_key: key, p_limit: 10 })
   if (limit.error) return info('Sedang ada gangguan, coba lagi', 500)
   if (!limit.data) return info('Terlalu banyak percobaan, coba lagi besok', 429)
 
