@@ -15,10 +15,11 @@ type Data = {
 export function Stats({ token, linkId, version }: { token: string; linkId?: string; version?: unknown }) {
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState(false)
+  const [range, setRange] = useState(7)
 
   useEffect(() => {
     let current = true
-    fetch(linkId ? `/api/stats?link=${linkId}` : '/api/stats', {
+    fetch(`/api/stats?days=${range}${linkId ? `&link=${linkId}` : ''}`, {
       headers: { authorization: `Bearer ${token}` },
     })
       .then((res) => (res.ok ? res.json() : Promise.reject()))
@@ -27,7 +28,7 @@ export function Stats({ token, linkId, version }: { token: string; linkId?: stri
     return () => {
       current = false
     }
-  }, [token, linkId, version])
+  }, [token, linkId, version, range])
 
   if (error) return <p className="text-sm">Statistik gagal dimuat.</p>
   if (!data) return <p className="text-sm">Memuat statistik...</p>
@@ -41,20 +42,32 @@ export function Stats({ token, linkId, version }: { token: string; linkId?: stri
 
   return (
     <div className="flex flex-col gap-3">
+      <div className="flex gap-2">
+        {[7, 30].map((n) => (
+          <button key={n} type="button" aria-pressed={range === n} onClick={() => setRange(n)}
+            className={`rounded-full px-4 py-1.5 text-sm font-semibold ${range === n ? 'bg-blue-600 text-white' : 'border border-gray-400/50'}`}>
+            {n} hari
+          </button>
+        ))}
+      </div>
       <p className="text-sm">
-        {data.truncated ? 'Lebih dari ' : ''}{data.total} klik dalam 7 hari terakhir
+        {data.truncated ? 'Lebih dari ' : ''}{data.total} klik dalam {data.days.length} hari terakhir
       </p>
-      <div className="flex h-28 items-end gap-2">
+      <div className={`flex h-28 items-end ${data.days.length > 7 ? 'gap-0.5' : 'gap-2'}`}>
         {data.days.map((d) => (
-          <div key={d.date} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-            <span className="text-xs">{d.count}</span>
+          <div key={d.date} title={`${d.date}: ${d.count} klik`} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+            {data.days.length === 7 && <span className="text-xs">{d.count}</span>}
             <div className="w-full rounded-md bg-[#5b82ff]" style={{ height: `${Math.max(3, (d.count / max) * 70)}px` }} />
-            <span className="text-[10px]">{d.date.slice(8)}/{d.date.slice(5, 7)}</span>
+            {data.days.length === 7 && <span className="text-[10px]">{d.date.slice(8)}/{d.date.slice(5, 7)}</span>}
           </div>
         ))}
       </div>
-      {linkId &&
-        lists.map(([title, rows]) => (
+      {data.days.length > 7 && (
+        <p className="flex justify-between text-[10px] opacity-60">
+          {[data.days[0], data.days[data.days.length - 1]].map((d) => <span key={d.date}>{d.date.slice(8)}/{d.date.slice(5, 7)}</span>)}
+        </p>
+      )}
+      {lists.map(([title, rows]) => (
           <div key={title} className="text-sm">
             <p className="font-semibold">{title}</p>
             {rows.length === 0 && <p className="opacity-60">Belum ada data</p>}

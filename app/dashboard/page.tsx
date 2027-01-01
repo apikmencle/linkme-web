@@ -52,6 +52,9 @@ export default function Dashboard() {
   const [password, setPassword] = useState('')
   const [days, setDays] = useState(30)
   const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState('semua')
+  const [sort, setSort] = useState('baru')
+  const [limit, setLimit] = useState(20)
   const [open, setOpen] = useState('')
   const [chosen, setChosen] = useState('')
   const [message, setMessage] = useState('')
@@ -158,9 +161,18 @@ export default function Dashboard() {
   if (!session) return <main className="p-10 text-center">Memuat...</main>
 
   const name = session.user.user_metadata?.full_name ?? 'Pengguna'
+  const statusOf = (l: Item) =>
+    l.status === 'blocked' ? 'diblokir'
+      : l.expires_at && new Date(l.expires_at) < new Date() ? 'kedaluwarsa'
+        : l.status === 'active' ? 'aktif' : 'nonaktif'
+  // Server sudah mengurutkan dari yang terbaru
   const shown = links.filter((l) =>
+    (filter === 'semua' || statusOf(l) === filter) &&
     `${l.code} ${l.target_url}`.toLowerCase().includes(search.trim().toLowerCase()),
   )
+  if (sort === 'lama') shown.reverse()
+  if (sort === 'klik') shown.sort((a, b) => clicksOf(b) - clicksOf(a))
+  const top = links.filter((l) => clicksOf(l) > 0).sort((a, b) => clicksOf(b) - clicksOf(a)).slice(0, 5)
   const item = 'w-full rounded-xl px-4 py-3 text-left text-sm font-semibold'
 
   return (
@@ -212,6 +224,16 @@ export default function Dashboard() {
               </section>
             </div>
             <section className={card}><Stats token={session.access_token} version={links} /></section>
+            <section className={`${card} flex flex-col gap-2 text-sm`}>
+              <h2 className="text-lg font-bold"><Icon name="trophy" className="mr-2 text-blue-600" />Link terpopuler</h2>
+              {top.length === 0 && <p className="opacity-60">Belum ada klik.</p>}
+              {top.map((l) => (
+                <button key={l.id} onClick={() => { setSearch(l.code); setFilter('semua'); go('link') }} className="flex justify-between gap-3 py-2 text-left">
+                  <span className="truncate font-semibold text-blue-600">/{l.code}</span>
+                  <span className="shrink-0">{clicksOf(l)} klik</span>
+                </button>
+              ))}
+            </section>
             <button onClick={() => go('buat')} className={primary}><Icon name="plus" className="mr-2" />Buat link baru</button>
           </>
         )}
@@ -237,8 +259,23 @@ export default function Dashboard() {
         {view === 'link' && (
           <>
             <input aria-label="Cari link" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari link..." className={field} />
+            <div className="grid grid-cols-2 gap-2">
+              <select aria-label="Filter status" value={filter} onChange={(e) => { setFilter(e.target.value); setLimit(20) }} className={field}>
+                <option value="semua">Semua status</option>
+                <option value="aktif">Aktif</option>
+                <option value="nonaktif">Nonaktif</option>
+                <option value="kedaluwarsa">Kedaluwarsa</option>
+                <option value="diblokir">Diblokir</option>
+              </select>
+              <select aria-label="Urutkan" value={sort} onChange={(e) => setSort(e.target.value)} className={field}>
+                <option value="baru">Terbaru</option>
+                <option value="lama">Terlama</option>
+                <option value="klik">Klik terbanyak</option>
+              </select>
+            </div>
+            <p className="text-xs opacity-60">{shown.length} dari {links.length} link</p>
             {shown.length === 0 && <p className="text-center text-sm opacity-60">Tidak ada link.</p>}
-            {shown.map((l) => {
+            {shown.slice(0, limit).map((l) => {
               const locked = Array.isArray(l.link_secrets) ? l.link_secrets.length > 0 : !!l.link_secrets
               const expired = !!l.expires_at && new Date(l.expires_at) < new Date()
               return (
@@ -296,6 +333,9 @@ export default function Dashboard() {
                 </article>
               )
             })}
+            {shown.length > limit && (
+              <button onClick={() => setLimit(limit + 20)} className={primary}>Tampilkan lebih banyak</button>
+            )}
           </>
         )}
 

@@ -7,14 +7,16 @@ const WIB = 7 * 3600000
 const DAY = 86400000
 const dayKey = (time: number) => new Date(time + WIB).toISOString().slice(0, 10)
 
-// Statistik 7 hari (WIB). Tanpa parameter link = semua link milik pengguna
+// Statistik 7 atau 30 hari (WIB). Tanpa parameter link = semua link milik pengguna
 export async function GET(req: Request) {
   const user = await currentUser(req)
   if (!user) return fail('Silakan masuk', 401)
-  const linkId = new URL(req.url).searchParams.get('link')
+  const params = new URL(req.url).searchParams
+  const linkId = params.get('link')
+  const range = params.get('days') === '30' ? 30 : 7
 
   const now = Date.now()
-  const start = Math.floor((now + WIB) / DAY) * DAY - WIB - 6 * DAY
+  const start = Math.floor((now + WIB) / DAY) * DAY - WIB - (range - 1) * DAY
   const rows: { clicked_at: string; referrer: string | null; country: string | null; device: string | null }[] = []
 
   // Supabase membatasi 1000 baris per permintaan
@@ -34,7 +36,7 @@ export async function GET(req: Request) {
     if (data.length < 1000) break
   }
 
-  const days = Array.from({ length: 7 }, (_, i) => ({ date: dayKey(start + i * DAY), count: 0 }))
+  const days = Array.from({ length: range }, (_, i) => ({ date: dayKey(start + i * DAY), count: 0 }))
   for (const row of rows) {
     const day = days.find((d) => d.date === dayKey(Date.parse(row.clicked_at)))
     if (day) day.count++
