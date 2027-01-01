@@ -6,6 +6,7 @@ import type { Session } from '@supabase/supabase-js'
 import { authClient } from './auth-client'
 import { button, input } from './email-form'
 import { Icon } from './icon'
+import { useCaptcha } from './use-captcha'
 
 const card = 'flex flex-col gap-3 rounded-3xl bg-white p-5 text-sm shadow-lg shadow-ink/10'
 
@@ -17,6 +18,7 @@ export function Settings({ session }: { session: Session }) {
   const [confirm, setConfirm] = useState('')
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
+  const captcha = useCaptcha()
 
   async function run(action: () => Promise<string>) {
     setLoading(true)
@@ -34,8 +36,9 @@ export function Settings({ session }: { session: Session }) {
     run(async () => {
       const auth = authClient().auth
       if (hasPassword) {
-        const check = await auth.signInWithPassword({ email: user.email!, password: current })
-        if (check.error) return 'Password lama salah'
+        const check = await auth.signInWithPassword({ email: user.email!, password: current, options: { captchaToken: captcha.token } })
+        captcha.reset()
+        if (check.error) return check.error.code === 'captcha_failed' ? 'Verifikasi anti-bot gagal, coba lagi' : 'Password lama salah'
       }
       const { error } = await auth.updateUser({ password: next })
       if (error) return 'Password gagal disimpan, gunakan password lain atau masuk ulang'
@@ -76,7 +79,8 @@ export function Settings({ session }: { session: Session }) {
           <input type="password" required value={current} onChange={(e) => setCurrent(e.target.value)} placeholder="Password lama" aria-label="Password lama" autoComplete="current-password" className={input} />
         )}
         <input type="password" required minLength={8} maxLength={72} value={next} onChange={(e) => setNext(e.target.value)} placeholder="Password baru (minimal 8)" aria-label="Password baru" autoComplete="new-password" className={input} />
-        <button disabled={loading} className={button}>Simpan password</button>
+        {hasPassword && captcha.widget}
+        <button disabled={loading || (hasPassword && !captcha.token)} className={button}>Simpan password</button>
       </form>
 
       <section className={card}>

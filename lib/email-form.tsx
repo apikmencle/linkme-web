@@ -9,7 +9,7 @@ import { Icon } from './icon'
 export const input = 'w-full rounded-2xl border-2 border-[#d5dcf5] px-4 py-3 text-left outline-none focus:border-blue-600'
 export const button = 'rounded-2xl bg-ink px-4 py-3.5 font-bold text-white disabled:opacity-50'
 
-export function EmailForm({ signup, disabled }: { signup: boolean; disabled: boolean }) {
+export function EmailForm({ signup, disabled, captcha }: { signup: boolean; disabled: boolean; captcha: { token: string; reset: () => void } }) {
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -25,11 +25,13 @@ export function EmailForm({ signup, disabled }: { signup: boolean; disabled: boo
     setLoading(true)
     const auth = authClient().auth
     const { data, error } = signup
-      ? await auth.signUp({ email, password, options: { emailRedirectTo: location.origin + '/login' } })
-      : await auth.signInWithPassword({ email, password })
+      ? await auth.signUp({ email, password, options: { emailRedirectTo: location.origin + '/login', captchaToken: captcha.token } })
+      : await auth.signInWithPassword({ email, password, options: { captchaToken: captcha.token } })
+    captcha.reset()
     setLoading(false)
     if (error) {
-      if (error.status === 429) setError('Terlalu banyak percobaan, coba lagi nanti')
+      if (error.code === 'captcha_failed') setError('Verifikasi anti-bot gagal, coba lagi')
+      else if (error.status === 429) setError('Terlalu banyak percobaan, coba lagi nanti')
       else if (error.code === 'email_not_confirmed') setError('Email belum dikonfirmasi, cek kotak masuk Anda')
       else if (error.code === 'weak_password') setError('Password terlalu lemah')
       else setError(signup ? 'Gagal mendaftar, coba lagi' : 'Email atau password salah')
@@ -48,7 +50,7 @@ export function EmailForm({ signup, disabled }: { signup: boolean; disabled: boo
         </button>
       </div>
       {!signup && <Link href="/reset-password" className="self-end text-sm text-blue-600">Lupa password?</Link>}
-      <button disabled={disabled || loading} className={button}>
+      <button disabled={disabled || loading || !captcha.token} className={button}>
         <Icon name={signup ? 'user-plus' : 'right-to-bracket'} className="mr-2" />
         {loading ? 'Memproses...' : signup ? 'Daftar' : 'Masuk'}
       </button>

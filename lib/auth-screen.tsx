@@ -7,6 +7,7 @@ import Script from 'next/script'
 import { useEffect, useRef, useState } from 'react'
 import { authClient } from './auth-client'
 import { EmailForm } from './email-form'
+import { useCaptcha } from './use-captcha'
 
 type GoogleId = {
   initialize: (options: Record<string, unknown>) => void
@@ -32,6 +33,12 @@ export function AuthScreen({ mode }: { mode: 'login' | 'signup' }) {
   }, [router])
 
   const box = useRef<HTMLDivElement>(null)
+  const captcha = useCaptcha()
+  // Callback Google dibuat sekali, jadi token terbaru dibaca lewat ref
+  const captchaRef = useRef(captcha)
+  useEffect(() => {
+    captchaRef.current = captcha
+  })
 
   // Tombol Google dirender di domain sendiri. Google menerima nonce yang di-hash,
   // Supabase menerima nonce aslinya.
@@ -47,7 +54,8 @@ export function AuthScreen({ mode }: { mode: 'login' | 'signup' }) {
       nonce: hashed,
       callback: async ({ credential }: { credential: string }) => {
         setError('')
-        const { error } = await authClient().auth.signInWithIdToken({ provider: 'google', token: credential, nonce })
+        const { error } = await authClient().auth.signInWithIdToken({ provider: 'google', token: credential, nonce, options: { captchaToken: captchaRef.current.token } })
+        captchaRef.current.reset()
         if (error) setError('Gagal masuk dengan Google, coba lagi')
         else router.replace('/dashboard')
       },
@@ -80,7 +88,8 @@ export function AuthScreen({ mode }: { mode: 'login' | 'signup' }) {
             </span>
           </label>
         )}
-        <EmailForm signup={signup} disabled={signup && !agree} />
+        <EmailForm signup={signup} disabled={signup && !agree} captcha={captcha} />
+        {captcha.widget}
         <div className="flex items-center gap-3 text-xs opacity-60">
           <span className="h-px flex-1 bg-ink/30" />atau<span className="h-px flex-1 bg-ink/30" />
         </div>
