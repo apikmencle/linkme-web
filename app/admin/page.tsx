@@ -10,6 +10,11 @@ type Report = {
   reason: string
   links: { code: string; target_url: string; status: string } | null
 }
+type Overview = {
+  totals: { users: number; links: number; clicks: number }
+  latest: { code: string; target_url: string; status: string }[]
+  closed: { id: number; reason: string; status: string; links: { code: string } | null }[]
+}
 type Action = 'block' | 'unblock' | 'ban' | 'unban'
 
 const small = 'rounded-lg border border-gray-400/50 px-3 py-2 text-sm'
@@ -23,6 +28,7 @@ const DONE: Record<Action, string> = {
 export default function Admin() {
   const [token, setToken] = useState<string | null | undefined>(undefined)
   const [reports, setReports] = useState<Report[]>([])
+  const [overview, setOverview] = useState<Overview | null>(null)
   const [code, setCode] = useState('')
   const [message, setMessage] = useState('')
   const [access, setAccess] = useState<'cek' | 'ya' | 'tidak'>('cek')
@@ -51,6 +57,7 @@ export default function Admin() {
       api()
         .then((d) => {
           setReports(d.reports)
+          setOverview(d)
           setAccess('ya')
         })
         .catch((e) => {
@@ -103,8 +110,24 @@ export default function Admin() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col gap-4 px-5 py-8">
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-5 py-8">
       <h1 className="text-2xl font-bold"><Icon name="user-shield" className="mr-2" />Admin</h1>
+
+      {overview && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {([
+            ['users', 'Pengguna', overview.totals.users],
+            ['link', 'Link', overview.totals.links],
+            ['arrow-pointer', 'Klik', overview.totals.clicks],
+            ['flag', 'Laporan', reports.length],
+          ] as const).map(([icon, label, value]) => (
+            <section key={label} className="rounded-3xl bg-ink p-4 text-white">
+              <p className="text-xs"><Icon name={icon} className="mr-1.5" />{label}</p>
+              <p className="text-3xl font-bold text-lime">{value}</p>
+            </section>
+          ))}
+        </div>
+      )}
 
       <input aria-label="Kode link" autoCapitalize="none" value={code} onChange={(e) => setCode(e.target.value)}
         placeholder="Kode atau link pendek" className="rounded-xl border border-gray-400/50 px-4 py-3" />
@@ -129,6 +152,24 @@ export default function Admin() {
             <button className={small} onClick={() => send({ action: 'reject', reportId: r.id }, 'Laporan ditolak')}>Tolak</button>
           </div>
         </article>
+      ))}
+      {reports.length === 0 && <p className="text-sm opacity-60">Tidak ada laporan terbuka.</p>}
+
+      <h2 className="font-semibold">Link terbaru</h2>
+      {overview?.latest.map((l) => (
+        <div key={l.code} className="flex items-center gap-3 rounded-2xl bg-white p-3 text-sm shadow-lg shadow-ink/10">
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">/{l.code}{l.status === 'blocked' ? ' · diblokir' : ''}</p>
+            <p className="break-all text-xs opacity-60">{l.target_url}</p>
+          </div>
+          {l.status !== 'blocked' && <button className={small} onClick={() => act('block', l.code)}><Icon name="ban" className="mr-1.5" />Blokir</button>}
+        </div>
+      ))}
+
+      <h2 className="font-semibold">Riwayat laporan</h2>
+      {overview?.closed.length === 0 && <p className="text-sm opacity-60">Belum ada riwayat.</p>}
+      {overview?.closed.map((r) => (
+        <p key={r.id} className="text-sm">/{r.links?.code} · {r.status === 'resolved' ? 'Diblokir' : 'Ditolak'} · {r.reason}</p>
       ))}
     </main>
   )

@@ -13,14 +13,29 @@ async function isAdmin(req: Request) {
 
 export async function GET(req: Request) {
   if (!(await isAdmin(req))) return fail('Khusus admin', 403)
-  const { data, error } = await db()
+  const supabase = db()
+  const total = (table: string) => supabase.from(table).select('*', { count: 'exact', head: true })
+  const [users, links, clicks, latest, closed] = await Promise.all([
+    total('profiles'),
+    total('links'),
+    total('clicks'),
+    supabase.from('links').select('code, target_url, status').order('created_at', { ascending: false }).limit(20),
+    supabase.from('reports').select('id, reason, status, links(code)').neq('status', 'open').order('created_at', { ascending: false }).limit(20),
+  ])
+  if ([users, links, clicks, latest, closed].some((r) => r.error)) return fail('Database bermasalah', 500)
+  const { data, error } = await supabase
     .from('reports')
     .select('id, reason, created_at, links(code, target_url, status)')
     .eq('status', 'open')
     .order('created_at', { ascending: true })
     .limit(100)
   if (error) return fail('Database bermasalah', 500)
-  return Response.json({ reports: data })
+  return Response.json({
+    reports: data,
+    totals: { users: users.count, links: links.count, clicks: clicks.count },
+    latest: latest.data,
+    closed: closed.data,
+  })
 }
 
 // block/unblock: link. ban/unban: pemilik link. reject: laporan
