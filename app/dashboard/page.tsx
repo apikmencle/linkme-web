@@ -9,6 +9,7 @@ import QRCode from 'qrcode'
 import { authClient } from '../../lib/auth-client'
 import { Logo } from '../../lib/logo'
 import { Stats } from '../../lib/stats'
+import { Settings } from '../../lib/settings'
 
 type Item = {
   id: string
@@ -351,14 +352,7 @@ export default function Dashboard() {
           </section>
         )}
 
-        {view === 'pengaturan' && (
-          <section className={`${card} flex flex-col gap-3 text-sm`}>
-            <p><span className="font-semibold">Nama:</span> {name}</p>
-            <p className="break-all"><span className="font-semibold">Email:</span> {session.user.email}</p>
-            <p><span className="font-semibold">Batas:</span> 50 link per hari</p>
-            <Link href="/privacy" className="text-blue-600 underline">Kebijakan privasi dan penghapusan akun</Link>
-          </section>
-        )}
+        {view === 'pengaturan' && <Settings session={session} />}
       </main>
     </div>
   )
