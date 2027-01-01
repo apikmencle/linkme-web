@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import Script from 'next/script'
 import { useEffect, useRef, useState } from 'react'
 import { authClient } from './auth-client'
+import { EmailForm } from './email-form'
 
 type GoogleId = {
   initialize: (options: Record<string, unknown>) => void
@@ -79,6 +80,10 @@ export function AuthScreen({ mode }: { mode: 'login' | 'signup' }) {
             </span>
           </label>
         )}
+        <EmailForm signup={signup} disabled={signup && !agree} />
+        <div className="flex items-center gap-3 text-xs opacity-60">
+          <span className="h-px flex-1 bg-ink/30" />atau<span className="h-px flex-1 bg-ink/30" />
+        </div>
         <Script src="https://accounts.google.com/gsi/client" onReady={() => void setupGoogle()} />
         {/* inert: tombol tidak bisa dipakai sebelum ketentuan disetujui */}
         <div inert={signup && !agree} className={signup && !agree ? 'opacity-50' : ''}>
