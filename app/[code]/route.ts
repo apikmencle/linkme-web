@@ -50,6 +50,8 @@ function go(req: Request, link: { id: string; target_url: string }, status: numb
   const device = /bot|crawl|spider|slurp|preview|facebookexternalhit|^whatsapp/i.test(ua) ? 'bot' : /mobi|android/i.test(ua) ? 'mobile' : 'desktop'
   const country = req.headers.get('x-vercel-ip-country')
   const details = visitor(req)
+  const purpose = `${req.headers.get('sec-purpose') ?? ''} ${req.headers.get('purpose') ?? ''}`
+  const skip = req.method === 'HEAD' || /prefetch|prerender/i.test(purpose)
   let referrer: string | null = null
   try {
     referrer = new URL(req.headers.get('referer') ?? '').host
@@ -57,8 +59,13 @@ function go(req: Request, link: { id: string; target_url: string }, status: numb
 
   // Maksimal 20 klik tercatat per link per pengunjung per hari. Redirect tetap jalan
   after(async () => {
-    if (device === 'bot') return // bot tidak dihitung
+    // Bot, pratinjau HEAD, dan pemuatan awal oleh browser tidak dihitung
+    if (device === 'bot' || skip) return
     const supabase = db()
+    // Permintaan ganda dari pengunjung yang sama dalam jendela 10 detik dihitung sekali
+    const bucket = Math.floor(Date.now() / 10000)
+    const first = await supabase.rpc('hit_rate_limit', { p_key: rateKey(`dup:${link.id}:${bucket}`, req), p_limit: 1 })
+    if (!first.data) return
     const limit = await supabase.rpc('hit_rate_limit', { p_key: rateKey('click:' + link.id, req), p_limit: 20 })
     if (limit.data) await supabase.from('clicks').insert({ link_id: link.id, referrer, country, device, ...details })
   })
