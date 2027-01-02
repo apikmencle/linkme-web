@@ -11,6 +11,7 @@ import { Logo } from '../../lib/logo'
 import { Stats } from '../../lib/stats'
 import { Settings } from '../../lib/settings'
 import { ApiPanel } from '../../lib/api-panel'
+import { DashHeader } from '../../lib/dash-header'
 import { Activity } from '../../lib/activity'
 import { EditLink } from '../../lib/edit-link'
 import { QrStudio } from '../../lib/qr-studio'
@@ -34,6 +35,12 @@ const MENU = [
   ['api', 'API'],
   ['pengaturan', 'Pengaturan'],
 ] as const
+const GROUPS: [string, string[]][] = [
+  ['Utama', ['ringkasan', 'buat', 'link']],
+  ['Analitik', ['statistik']],
+  ['Alat', ['qr', 'api']],
+  ['Akun', ['pengaturan']],
+]
 const MENU_ICON = { ringkasan: 'house', buat: 'plus', link: 'link', statistik: 'chart-column', qr: 'qrcode', api: 'code', pengaturan: 'gear' }
 type View = (typeof MENU)[number][0]
 
@@ -167,7 +174,7 @@ export default function Dashboard() {
 
   if (!session) return <main className="p-10 text-center">Memuat...</main>
 
-  const name = session.user.user_metadata?.full_name ?? 'Pengguna'
+  const name: string = session.user.user_metadata?.username ?? session.user.user_metadata?.full_name ?? 'Pengguna'
   const statusOf = (l: Item) =>
     l.status === 'blocked' ? 'diblokir'
       : l.expires_at && new Date(l.expires_at) < new Date() ? 'kedaluwarsa'
@@ -184,11 +191,6 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen md:flex">
-      <div className="flex items-center justify-between bg-blue-600 px-4 py-3 text-white md:hidden">
-        <Link href="/" aria-label="Beranda PixyURL"><Logo /></Link>
-        <button onClick={() => setMenu(true)} aria-label="Buka menu" className="h-11 w-11 rounded-xl text-2xl"><Icon name="bars" /></button>
-      </div>
-
       {menu && <div aria-hidden="true" onClick={() => setMenu(false)} className="fixed inset-0 z-10 bg-ink/60 md:hidden" />}
 
       <aside className={`${menu ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-20 w-72 flex-col gap-1 overflow-y-auto bg-ink p-4 text-white md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0`}>
@@ -197,9 +199,14 @@ export default function Dashboard() {
           <button onClick={() => setMenu(false)} aria-label="Tutup menu" className="h-11 w-11 text-2xl md:hidden"><Icon name="xmark" /></button>
         </div>
         <nav className="flex flex-col gap-1">
-          {MENU.map(([id, label]) => (
-            <button key={id} onClick={() => go(id)} aria-current={view === id ? 'page' : undefined}
-              className={`${item} ${view === id ? 'bg-blue-600' : 'hover:bg-white/10'}`}><Icon name={MENU_ICON[id]} className="fa-fw mr-3" />{label}</button>
+          {GROUPS.map(([group, ids]) => (
+            <div key={group} className="flex flex-col gap-1">
+              <p className="px-4 pt-3 text-xs font-semibold uppercase tracking-wider text-lime/80">{group}</p>
+              {MENU.filter(([id]) => ids.includes(id)).map(([id, label]) => (
+                <button key={id} onClick={() => go(id)} aria-current={view === id ? 'page' : undefined}
+                  className={`${item} ${view === id ? 'bg-blue-600' : 'hover:bg-white/10'}`}><Icon name={MENU_ICON[id]} className="fa-fw mr-3" />{label}</button>
+              ))}
+            </div>
           ))}
           {admin && <Link href="/admin" className={`${item} text-lime hover:bg-white/10`}><Icon name="user-shield" className="mr-1.5" />Admin</Link>}
         </nav>
@@ -209,7 +216,11 @@ export default function Dashboard() {
         </div>
       </aside>
 
-      <main className="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-4 px-4 py-6">
+      <div className="flex min-w-0 flex-1 flex-col">
+      <DashHeader links={links} name={name} onProfile={() => go('pengaturan')}
+        onLink={(code) => { setSearch(code); setFilter('semua'); go('link') }}
+        logo={<Link href="/" aria-label="Beranda PixyURL"><Logo /></Link>} />
+      <main className="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-4 px-4 pb-28 pt-6 md:pb-8">
         <h1 className="text-3xl font-bold">{MENU.find(([id]) => id === view)![1]}</h1>
         {message && <p role="status" className="rounded-xl bg-white p-3 text-center text-sm">{message}</p>}
 
@@ -353,6 +364,16 @@ export default function Dashboard() {
 
         {view === 'pengaturan' && <Settings session={session} />}
       </main>
+      </div>
+
+      <nav aria-label="Navigasi cepat" className="fixed inset-x-0 bottom-0 z-[5] grid grid-cols-5 border-t border-gray-400/30 bg-white pb-[env(safe-area-inset-bottom)] text-xs md:hidden">
+        {([['ringkasan', 'house', 'Beranda'], ['link', 'link', 'Link'], ['buat', 'circle-plus', 'Buat'], ['statistik', 'chart-column', 'Statistik']] as const).map(([id, icon, label]) => (
+          <button key={id} onClick={() => go(id)} aria-current={view === id ? 'page' : undefined} className={`flex flex-col items-center gap-1 py-2.5 ${view === id ? 'font-bold text-blue-600' : ''}`}>
+            <Icon name={icon} className="text-lg" />{label}
+          </button>
+        ))}
+        <button onClick={() => setMenu(true)} className="flex flex-col items-center gap-1 py-2.5"><Icon name="bars" className="text-lg" />Menu</button>
+      </nav>
     </div>
   )
 }

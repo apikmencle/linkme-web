@@ -16,6 +16,7 @@ export function Settings({ session }: { session: Session }) {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [username, setUsername] = useState<string>(user.user_metadata?.username ?? '')
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
   const captcha = useCaptcha()
@@ -48,6 +49,14 @@ export function Settings({ session }: { session: Session }) {
     })
   }
 
+  function saveUsername(e: FormEvent) {
+    e.preventDefault()
+    run(async () => {
+      const { error } = await authClient().auth.updateUser({ data: { username } })
+      return error ? 'Username gagal disimpan' : 'Username disimpan'
+    })
+  }
+
   function removeAccount(e: FormEvent) {
     e.preventDefault()
     run(async () => {
@@ -72,6 +81,14 @@ export function Settings({ session }: { session: Session }) {
         <p>Batas: 50 link per hari</p>
         <Link href="/privacy" className="text-blue-600 underline">Kebijakan privasi</Link>
       </section>
+
+      <form onSubmit={saveUsername} className={card}>
+        <h2 className="text-lg font-bold"><Icon name="id-badge" className="mr-2 text-blue-600" />Username</h2>
+        <input required pattern="[A-Za-z0-9_.]{3,20}" title="3-20 huruf, angka, titik, atau garis bawah" autoCapitalize="none" value={username}
+          onChange={(e) => setUsername(e.target.value)} placeholder="Username" aria-label="Username" className={input} />
+        <p className="opacity-60">Nama tampilan di dashboard Anda.</p>
+        <button disabled={loading} className={button}>Simpan username</button>
+      </form>
 
       <form onSubmit={savePassword} className={card}>
         <h2 className="text-lg font-bold"><Icon name="key" className="mr-2 text-blue-600" />{hasPassword ? 'Ganti password' : 'Buat password'}</h2>
