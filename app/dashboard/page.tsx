@@ -11,6 +11,7 @@ import { Logo } from '../../lib/logo'
 import { Stats } from '../../lib/stats'
 import { Settings } from '../../lib/settings'
 import { ApiPanel } from '../../lib/api-panel'
+import { Activity } from '../../lib/activity'
 import { EditLink } from '../../lib/edit-link'
 import { QrStudio } from '../../lib/qr-studio'
 
@@ -343,6 +344,8 @@ export default function Dashboard() {
             <Stats token={session.access_token} linkId={chosen || undefined} version={links} />
           </section>
         )}
+
+        {view === 'statistik' && <Activity key={chosen} token={session.access_token} linkId={chosen} version={links} />}
 
         {view === 'qr' && <QrStudio codes={links.map((l) => l.code)} />}
 

@@ -70,5 +70,14 @@ export async function GET(req: Request) {
   const old = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10)
   await supabase.from('rate_limits').delete().lt('day', old)
 
+  // Rincian pengunjung dikosongkan setelah 90 hari, hitungan klik tetap ada
+  const cutoff = new Date(Date.now() - 90 * 86400000).toISOString()
+  const cleared = await supabase
+    .from('clicks')
+    .update({ city: null, os: null, browser: null, lang: null })
+    .lt('clicked_at', cutoff)
+    .or('city.not.is.null,os.not.is.null,browser.not.is.null,lang.not.is.null')
+  if (cleared.error) return fail('Gagal membersihkan data klik', 500)
+
   return Response.json({ checked, blocked })
 }
