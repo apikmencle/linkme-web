@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto'
+import { apiUser } from '../../../lib/api-key'
 import { db } from '../../../lib/db'
 import { hashPassword, validPassword } from '../../../lib/password'
 import { checkUrl, rateKey, verifyHuman } from '../../../lib/security'
@@ -40,8 +41,10 @@ export async function POST(req: Request) {
   const target = parseTarget(body?.url, host)
   if (!target.href) return fail(target.error!, 400)
 
-  const user = await currentUser(req)
-  if (!user && req.headers.has('authorization')) return fail('Sesi berakhir, masuk lagi', 401)
+  // API key hanya berlaku untuk membuat link
+  const bearer = req.headers.get('authorization')?.replace(/^Bearer /, '') ?? ''
+  const user = bearer.startsWith('pxy_') ? await apiUser(bearer) : await currentUser(req)
+  if (!user && req.headers.has('authorization')) return fail('Sesi berakhir atau API key tidak sah', 401)
 
   // Alias, password, dan masa berlaku hanya untuk pengguna login
   const alias = user && typeof body?.alias === 'string' ? body.alias.trim().toLowerCase() : ''

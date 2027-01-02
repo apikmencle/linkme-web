@@ -10,6 +10,7 @@ import { authClient } from '../../lib/auth-client'
 import { Logo } from '../../lib/logo'
 import { Stats } from '../../lib/stats'
 import { Settings } from '../../lib/settings'
+import { ApiPanel } from '../../lib/api-panel'
 import { QrStudio } from '../../lib/qr-studio'
 
 type Item = {
@@ -28,10 +29,11 @@ const MENU = [
   ['link', 'Link saya'],
   ['statistik', 'Statistik'],
   ['qr', 'QR kustom'],
+  ['api', 'API'],
   ['pengaturan', 'Pengaturan'],
 ] as const
-const MENU_ICON = { ringkasan: 'house', buat: 'plus', link: 'link', statistik: 'chart-column', qr: 'qrcode', pengaturan: 'gear' }
-const SOON = ['Domain sendiri', 'API']
+const MENU_ICON = { ringkasan: 'house', buat: 'plus', link: 'link', statistik: 'chart-column', qr: 'qrcode', api: 'code', pengaturan: 'gear' }
+const SOON = ['Domain sendiri']
 type View = (typeof MENU)[number][0]
 
 const field =
@@ -355,6 +357,8 @@ export default function Dashboard() {
         )}
 
         {view === 'qr' && <QrStudio codes={links.map((l) => l.code)} />}
+
+        {view === 'api' && <ApiPanel token={session.access_token} />}
 
         {view === 'pengaturan' && <Settings session={session} />}
       </main>
