@@ -56,7 +56,9 @@ export async function PATCH(req: Request) {
     return error ? fail('Gagal menyimpan', 500) : Response.json({ ok: true })
   }
 
-  const changes: { status?: string; target_url?: string; expires_at?: string } = {}
+  const changes: { status?: string; target_url?: string; expires_at?: string | null } = {}
+  // Masa berlaku baru dihitung dari sekarang, 0 = tanpa batas
+  if ([0, 7, 30, 365].includes(body?.days)) changes.expires_at = body.days ? new Date(Date.now() + body.days * 86400000).toISOString() : null
   // Perpanjang: berlaku 30 hari lagi dari sekarang
   if (body?.extend === true) changes.expires_at = new Date(Date.now() + 30 * 86400000).toISOString()
   if (typeof body?.active === 'boolean') changes.status = body.active ? 'active' : 'disabled'

@@ -11,6 +11,7 @@ import { Logo } from '../../lib/logo'
 import { Stats } from '../../lib/stats'
 import { Settings } from '../../lib/settings'
 import { ApiPanel } from '../../lib/api-panel'
+import { EditLink } from '../../lib/edit-link'
 import { QrStudio } from '../../lib/qr-studio'
 
 type Item = {
@@ -33,7 +34,6 @@ const MENU = [
   ['pengaturan', 'Pengaturan'],
 ] as const
 const MENU_ICON = { ringkasan: 'house', buat: 'plus', link: 'link', statistik: 'chart-column', qr: 'qrcode', api: 'code', pengaturan: 'gear' }
-const SOON = ['Domain sendiri']
 type View = (typeof MENU)[number][0]
 
 const field =
@@ -61,6 +61,7 @@ export default function Dashboard() {
   const [sort, setSort] = useState('baru')
   const [limit, setLimit] = useState(20)
   const [open, setOpen] = useState('')
+  const [editing, setEditing] = useState('')
   const [chosen, setChosen] = useState('')
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
@@ -201,10 +202,6 @@ export default function Dashboard() {
           ))}
           {admin && <Link href="/admin" className={`${item} text-lime hover:bg-white/10`}><Icon name="user-shield" className="mr-1.5" />Admin</Link>}
         </nav>
-        <p className="mt-5 px-4 text-xs opacity-60">Segera hadir</p>
-        {SOON.map((label) => (
-          <p key={label} className="px-4 py-2 text-sm opacity-50">{label}</p>
-        ))}
         <div className="mt-auto border-t border-white/20 pt-3">
           <p className="truncate px-4 text-xs opacity-70">{session.user.email}</p>
           <button onClick={() => { setLinks([]); authClient().auth.signOut() }} className={`${item} hover:bg-white/10`}><Icon name="right-from-bracket" className="mr-1.5" />Keluar</button>
@@ -298,10 +295,7 @@ export default function Dashboard() {
                     <button className={small} aria-expanded={open === l.id} onClick={() => setOpen(open === l.id ? '' : l.id)}><Icon name="circle-info" className="mr-1.5" />Detail</button>
                     {l.status !== 'blocked' && (
                       <>
-                        <button className={small} disabled={loading} onClick={() => {
-                          const next = window.prompt('Tujuan baru', l.target_url)
-                          if (next) run(() => api('/api/my-links', 'PATCH', { id: l.id, url: withProtocol(next) }), 'Tujuan diubah')
-                        }}><Icon name="pen" className="mr-1.5" />Edit</button>
+                        <button className={small} aria-expanded={editing === l.id} onClick={() => setEditing(editing === l.id ? '' : l.id)}><Icon name="pen" className="mr-1.5" />Edit</button>
                         <button className={small} disabled={loading} onClick={() =>
                           run(() => api('/api/my-links', 'PATCH', { id: l.id, active: l.status !== 'active' }), 'Status diubah')
                         }><Icon name="power-off" className="mr-1.5" />{l.status === 'active' ? 'Nonaktifkan' : 'Aktifkan'}</button>
@@ -317,22 +311,16 @@ export default function Dashboard() {
                       run(() => api('/api/my-links', 'PATCH', { id: l.id, extend: true }), 'Diperpanjang 30 hari')
                     }><Icon name="clock-rotate-left" className="mr-1.5" />Perpanjang 30 hari</button>
                   )}
+                  {editing === l.id && l.status !== 'blocked' && (
+                    <EditLink url={l.target_url} locked={locked} loading={loading} onCancel={() => setEditing('')}
+                      onSave={(changes) => run(async () => {
+                        for (const body of changes) await api('/api/my-links', 'PATCH', { id: l.id, ...body })
+                        setEditing('')
+                      }, 'Perubahan disimpan')} />
+                  )}
                   {open === l.id && (
                     <div className="flex flex-col gap-3 border-t border-gray-400/30 pt-3">
                       <Stats token={session.access_token} linkId={l.id} version={links} />
-                      {l.status !== 'blocked' && (
-                        <div className="flex flex-wrap gap-2">
-                          <button className={small} disabled={loading} onClick={() => {
-                            const next = window.prompt('Password baru (minimal 6 karakter)')
-                            if (next) run(() => api('/api/my-links', 'PATCH', { id: l.id, password: next }), 'Password disimpan')
-                          }}><Icon name="lock" className="mr-1.5" />{locked ? 'Ganti password' : 'Pasang password'}</button>
-                          {locked && (
-                            <button className={small} disabled={loading} onClick={() =>
-                              run(() => api('/api/my-links', 'PATCH', { id: l.id, password: '' }), 'Password dihapus')
-                            }><Icon name="lock-open" className="mr-1.5" />Hapus password</button>
-                          )}
-                        </div>
-                      )}
                     </div>
                   )}
                 </article>
