@@ -25,11 +25,12 @@ function notes(links: Link[]) {
 
 export const initial = (name: string) => name.trim().charAt(0).toUpperCase() || 'P'
 
-export function DashHeader({ links, name, onLink, onProfile, logo }: {
+export function DashHeader({ links, name, onLink, onProfile, onMenu, logo }: {
   links: Link[]
   name: string
   onLink: (code: string) => void
   onProfile: () => void
+  onMenu: () => void
   logo: ReactNode
 }) {
   const [open, setOpen] = useState(false)
@@ -57,6 +58,7 @@ export function DashHeader({ links, name, onLink, onProfile, logo }: {
 
   return (
     <header className="sticky top-0 z-[5] flex items-center gap-3 bg-ink px-4 py-3 text-white md:bg-white md:text-ink md:shadow-sm">
+      <button onClick={onMenu} aria-label="Buka menu" className="h-11 w-11 rounded-xl text-2xl md:hidden"><Icon name="bars" /></button>
       <div className="md:hidden">{logo}</div>
       <div className="relative ml-auto">
         <button onClick={toggle} aria-expanded={open} aria-label={`Notifikasi, ${unread} belum dibaca`} className="relative h-11 w-11 rounded-full text-xl">

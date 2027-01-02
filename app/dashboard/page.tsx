@@ -217,10 +217,10 @@ export default function Dashboard() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-      <DashHeader links={links} name={name} onProfile={() => go('pengaturan')}
+      <DashHeader links={links} name={name} onProfile={() => go('pengaturan')} onMenu={() => setMenu(true)}
         onLink={(code) => { setSearch(code); setFilter('semua'); go('link') }}
         logo={<Link href="/" aria-label="Beranda PixyURL"><Logo /></Link>} />
-      <main className="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-4 px-4 pb-28 pt-6 md:pb-8">
+      <main className="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-4 px-4 py-6">
         <h1 className="text-3xl font-bold">{MENU.find(([id]) => id === view)![1]}</h1>
         {message && <p role="status" className="rounded-xl bg-white p-3 text-center text-sm">{message}</p>}
 
@@ -365,15 +365,6 @@ export default function Dashboard() {
         {view === 'pengaturan' && <Settings session={session} />}
       </main>
       </div>
-
-      <nav aria-label="Navigasi cepat" className="fixed inset-x-0 bottom-0 z-[5] grid grid-cols-5 border-t border-gray-400/30 bg-white pb-[env(safe-area-inset-bottom)] text-xs md:hidden">
-        {([['ringkasan', 'house', 'Beranda'], ['link', 'link', 'Link'], ['buat', 'circle-plus', 'Buat'], ['statistik', 'chart-column', 'Statistik']] as const).map(([id, icon, label]) => (
-          <button key={id} onClick={() => go(id)} aria-current={view === id ? 'page' : undefined} className={`flex flex-col items-center gap-1 py-2.5 ${view === id ? 'font-bold text-blue-600' : ''}`}>
-            <Icon name={icon} className="text-lg" />{label}
-          </button>
-        ))}
-        <button onClick={() => setMenu(true)} className="flex flex-col items-center gap-1 py-2.5"><Icon name="bars" className="text-lg" />Menu</button>
-      </nav>
     </div>
   )
 }
